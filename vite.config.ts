@@ -8,9 +8,7 @@ export default defineConfig({
       '@': resolve(__dirname, 'src'),
       '@core': resolve(__dirname, 'src/core'),
       '@games': resolve(__dirname, 'src/games'),
-      '@components': resolve(__dirname, 'src/components'),
-      '@utils': resolve(__dirname, 'src/utils'),
-      '@assets': resolve(__dirname, 'src/assets')
+      '@components': resolve(__dirname, 'src/components')
     }
   },
   server: {
@@ -23,6 +21,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    globals: true
+    globals: true,
+    setupFiles: ['src/test/setup.ts']
   }
 })
