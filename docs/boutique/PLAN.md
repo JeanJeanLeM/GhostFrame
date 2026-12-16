@@ -104,6 +104,26 @@ Tests à chaque étape : unitaires (fusion des catalogues, vérification d'achat
 deux fois sans double achat, URL d'un pack non possédé refusée (403), parcours complet dans
 Chromium sur la preview.
 
+## État du provisionnement
+
+| Service | État | Variables (Preview + Production) |
+| --- | --- | --- |
+| Shopify | Connecté le 16/12/2026 (boutique de développement, intégration Marketplace sur l'équipe Charles' projects) | `SHOPIFY_STORE_DOMAIN`, `SHOPIFY_STOREFRONT_ACCESS_TOKEN`, `NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN`, `NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN`, `NEXT_PUBLIC_SHOPIFY_SHOP_ID` |
+| Auth | À faire | — |
+| Postgres | À faire | — |
+| Blob privé | À faire | — |
+
+Notes :
+- Le site est un build Vite : seules les variables `VITE_*` arrivent dans le navigateur. Les
+  variables `NEXT_PUBLIC_*` n'y seront pas ; ce n'est pas gênant, car tous les appels Shopify
+  passent par les fonctions `api/`, qui lisent `SHOPIFY_STORE_DOMAIN` et
+  `SHOPIFY_STOREFRONT_ACCESS_TOKEN`.
+- Les variables ne ciblent pas l'environnement Development : pour tester en local, les ajouter
+  à Development ou utiliser une preview.
+- Le webhook `orders/paid` (étape 4) demande sa propre clé de signature : la créer dans
+  Shopify (Paramètres → Notifications → Webhooks) et l'ajouter au projet sous
+  `SHOPIFY_WEBHOOK_SECRET`.
+
 ## Risques
 
 - **Droits à l'image.** Les archives (`design/archive/images-v1`, `images-v2`) montrent des
