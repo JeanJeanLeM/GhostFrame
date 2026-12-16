@@ -1,7 +1,7 @@
 import { ErrorHandler } from '@core/errorHandler'
-import { MisterWhiteGameUI } from '@games/mister-white/game.ui'
-import { MisterWhiteGameLogic } from '@games/mister-white/game.logic'
-import { MisterWhiteAction } from '@games/mister-white/game.state'
+import { GhostFrameGameUI } from '@games/ghost-frame/game.ui'
+import { GhostFrameGameLogic } from '@games/ghost-frame/game.logic'
+import { GhostFrameAction } from '@games/ghost-frame/game.state'
 import {
   GhostFrameSession,
   createGhostFrameSession,
@@ -10,7 +10,7 @@ import {
   loadPersistedGame,
   persistGameSession,
   reduceGameSession,
-} from '@games/mister-white/gameSession'
+} from '@games/ghost-frame/gameSession'
 
 /**
  * Application dédiée au jeu Ghost Frame
@@ -18,23 +18,23 @@ import {
  */
 export class App {
   private container: HTMLElement
-  private misterWhiteUI: MisterWhiteGameUI
-  private misterWhiteLogic: MisterWhiteGameLogic
+  private ui: GhostFrameGameUI
+  private logic: GhostFrameGameLogic
   private session: GhostFrameSession
 
   constructor() {
     this.container = document.getElementById('app')!
-    this.misterWhiteUI = new MisterWhiteGameUI()
-    this.misterWhiteUI.setContainer(this.container)
-    this.misterWhiteLogic = new MisterWhiteGameLogic()
+    this.ui = new GhostFrameGameUI()
+    this.ui.setContainer(this.container)
+    this.logic = new GhostFrameGameLogic()
     this.session = loadPersistedGame() ?? createGhostFrameSession()
     this.initialize()
   }
 
   private async initialize(): Promise<void> {
     document.addEventListener('ghost-frame-action', (event: Event) => {
-      const detail = (event as CustomEvent<MisterWhiteAction>).detail
-      this.handleMisterWhiteAction(detail)
+      const detail = (event as CustomEvent<GhostFrameAction>).detail
+      this.handleAction(detail)
     })
 
     this.installSwipeBack()
@@ -42,15 +42,15 @@ export class App {
   }
 
   private render(): void {
-    this.misterWhiteUI.onGameStateUpdate(this.session.state)
+    this.ui.onGameStateUpdate(this.session.state)
     persistGameSession(this.session)
   }
 
-  private handleMisterWhiteAction(action: MisterWhiteAction): void {
+  private handleAction(action: GhostFrameAction): void {
     try {
       console.log('🎮 Action Ghost Frame:', action.type, action.data)
 
-      const next = reduceGameSession(this.session, action, this.misterWhiteLogic)
+      const next = reduceGameSession(this.session, action, this.logic)
       if (next === this.session) {
         console.warn('⚠️ Action invalide:', action)
         return
@@ -59,7 +59,7 @@ export class App {
       this.session = next
       this.render()
 
-      const winCondition = this.misterWhiteLogic.checkWinCondition(this.session.state)
+      const winCondition = this.logic.checkWinCondition(this.session.state)
       if (winCondition.isFinished) {
         console.log('🏆 Partie terminée !', winCondition)
       }
@@ -75,7 +75,7 @@ export class App {
    * One step back inside the game. Does not call the History API.
    */
   private goBackOneStep(): void {
-    if (this.misterWhiteUI.tryConsumeSwipeBack()) return
+    if (this.ui.tryConsumeSwipeBack()) return
     const next = goBackInSession(this.session)
     if (next === this.session) return
     this.session = next
