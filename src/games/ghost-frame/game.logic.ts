@@ -6,7 +6,6 @@ import {
   createInitialGameState, 
   validateGameAction,
   distributeRoles,
-  generateSecretWord,
   shuffleArray
 } from './game.state'
 
@@ -129,9 +128,7 @@ export class GhostFrameGameLogic {
     const imagesByRound = data.imagesByRound ?? []
     state.gameData.imagesByRound = imagesByRound
     state.gameData.currentImages = data.currentImages ?? (imagesByRound.length > 0 ? imagesByRound[0]! : null)
-    const themeForSecret = state.config.selectedPairKey ? state.config.selectedPairKey.split('|')[0] : 'playing-pairs'
-    state.gameData.guessPhase.secretWord = generateSecretWord(themeForSecret)
-    
+
     // IMPORTANT: Réinitialiser toutes les données de la manche
     state.gameData.eliminatedPlayers = []
     state.gameData.eliminationHistory = []
@@ -142,15 +139,15 @@ export class GhostFrameGameLogic {
       isActive: false,
       needsValidation: false,
       validationVotes: {},
-      secretWord: generateSecretWord(themeForSecret)
+      // The Fantôme's guess is judged against the label of the Experts scene.
+      secretWord: state.gameData.currentImages?.label
     }
     state.gameData.gamePhase = {
       discussionStarted: false,
       votingStarted: false,
       eliminationRevealed: false
     }
-    // Reset le flag de scores appliqués
-    ;(state.gameData as any).scoresApplied = false
+    state.gameData.roundPoints = undefined
     state.winner = undefined
     state.finishedAt = undefined
     
@@ -524,15 +521,16 @@ export class GhostFrameGameLogic {
    * - Civils gagnants : points = nombre d'imposteurs dans la partie
    */
   private applyScores(state: GhostFrameGameState): void {
-    // IMPORTANT: Éviter la double attribution de points
-    if ((state.gameData as any).scoresApplied) {
-      console.log('⚠️ Scores déjà attribués pour cette manche, ignoré')
-      return
+    // The round may already be scored (a win, then the table judges the Fantôme's guess).
+    // Take back this round's points first, so a later decision replaces them.
+    const previous = state.gameData.roundPoints
+    if (previous) {
+      state.players.forEach(player => {
+        player.score = (player.score || 0) - (previous[player.id] || 0)
+      })
     }
-    
-    // Marquer les scores comme appliqués
-    (state.gameData as any).scoresApplied = true
-    
+    const roundPointsById: Record<string, number> = {}
+
     // Compter les rôles pour le calcul des points
     const totalCivils = state.players.filter(p => p.role === 'civil').length
     const totalImpostors = state.players.filter(p => p.role === 'impostor').length
@@ -583,9 +581,11 @@ export class GhostFrameGameLogic {
       
       // Ajouter les points de la manche au score total
       player.score = (player.score || 0) + roundPoints
-      
+      roundPointsById[player.id] = roundPoints
+
       console.log(`📊 ${player.name} (${player.role}): +${roundPoints} pts → Total: ${player.score}`)
     })
+    state.gameData.roundPoints = roundPointsById
   }
   
   private calculateScores(state: GhostFrameGameState): Record<string, number> {

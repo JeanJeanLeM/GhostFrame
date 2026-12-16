@@ -25,6 +25,8 @@ export interface ImagePair {
   civil: string    // Chemin vers l'image civil
   impostor: string // Chemin vers l'image imposteur
   id: string       // Identifiant de la paire (ex: "paire-01")
+  /** Short label of the Experts scene (ex: "Le chat"), shown when the Fantôme's guess is judged. */
+  label?: string
 }
 
 /**
@@ -94,6 +96,9 @@ export interface GhostFrameGameState {
     
     // Cartes vues (pour suivre la progression)
     cardsSeen: Record<string, boolean>
+
+    /** Points given this round, per player id. Set once the round is decided, so a later decision can replace them. */
+    roundPoints?: Record<string, number>
     
     // Phase de devinette Ghost Frame
     guessPhase: {
@@ -317,23 +322,6 @@ export function shuffleArray<T>(array: T[]): T[] {
     [arr[i], arr[j]] = [arr[j], arr[i]]
   }
   return arr
-}
-
-/**
- * Génère un mot secret selon le thème (pour Ghost Frame)
- */
-export function generateSecretWord(theme: string = 'libre'): string {
-  const secretWords = {
-    libre: ['Mystère', 'Secret', 'Énigme', 'Indice', 'Révélation'],
-    animaux: ['Savane', 'Forêt', 'Océan', 'Ferme', 'Zoo'],
-    nourriture: ['Restaurant', 'Cuisine', 'Recette', 'Ingrédient', 'Saveur'],
-    metiers: ['Bureau', 'Travail', 'Profession', 'Compétence', 'Expertise'],
-    objets: ['Technologie', 'Outil', 'Gadget', 'Équipement', 'Accessoire'],
-    emotions: ['Sentiment', 'Humeur', 'Expression', 'Réaction', 'Émotion']
-  }
-  
-  const words = secretWords[theme as keyof typeof secretWords] || secretWords.libre
-  return words[Math.floor(Math.random() * words.length)]
 }
 
 /**

@@ -9,9 +9,10 @@ import {
 } from '@games/ghost-frame/game.state'
 import { pickPairsFromGamesPlayed, toImagePair } from '@games/ghost-frame/pairs'
 import { MAX_PLAYERS, MIN_PLAYERS } from '@games/ghost-frame/game.config'
+import { GhostFrameGameUI } from '@games/ghost-frame/game.ui'
 
 const logic = new GhostFrameGameLogic()
-const pair = { id: 'paire-01', civil: '/a.png', impostor: '/b.png' }
+const pair = { id: 'paire-01', civil: '/a.png', impostor: '/b.png', label: 'Le chat' }
 
 /** A game in the vote phase with the given roles, in order. */
 function gameWith(roles: GhostFrameRole[]): GhostFrameGameState {
@@ -130,6 +131,52 @@ describe('victory and points', () => {
     expect(state.players.map(p => p.name)).toEqual(['J1', 'J2', 'J3'])
     expect(state.players.map(p => p.score)).toEqual([1, 1, 0])
     expect(state.players.every(p => !p.cardConfigured && !p.isEliminated)).toBe(true)
+  })
+})
+
+describe('the Fantôme guess decided at the end', () => {
+  /** 5 players, the Fantôme (J5) is voted out first, guesses, then the Novice (J4) goes. */
+  function decidedGame(): GhostFrameGameState {
+    let state = gameWith(['civil', 'civil', 'civil', 'impostor', 'ghost-frame'])
+    state = eliminate(state, 4)
+    state = logic.processMove(state, { type: 'SUBMIT_GUESS', data: { guessWord: 'un chat' } })
+    state = eliminate(state, 3)
+    expect(state.gameData.guessPhase.needsValidation).toBe(true)
+    return state
+  }
+
+  it('shows the pair label as the Experts scene', () => {
+    expect(decidedGame().gameData.guessPhase.secretWord).toBe('Le chat')
+  })
+
+  it('an accepted guess gives the round to the Fantôme and recounts the points', () => {
+    let state = decidedGame()
+    expect(state.players.map(p => p.score)).toEqual([1, 1, 1, 0, 0])
+    state = logic.processMove(state, { type: 'ACCEPT_GUESS_COLLECTIVE' })
+    expect(state.winner?.type).toBe('ghost-frame')
+    // Nobody was out before the Fantôme: 0 + 2 for the guess. The Experts lose their win.
+    expect(state.players.map(p => p.score)).toEqual([0, 0, 0, 0, 2])
+  })
+
+  it('the scores screen names the Experts scene next to the guess', () => {
+    const screen = new GhostFrameGameUI().renderGameBoard(decidedGame())
+    expect(screen.querySelector('[data-experts-scene]')?.textContent).toBe('Le chat')
+    expect(screen.querySelector('#accept-guess-btn')).not.toBeNull()
+  })
+
+  it('a rejected guess keeps the Experts win and its points', () => {
+    let state = decidedGame()
+    state = logic.processMove(state, { type: 'REJECT_GUESS_COLLECTIVE' })
+    expect(state.winner?.type).toBe('civils')
+    expect(state.players.map(p => p.score)).toEqual([1, 1, 1, 0, 0])
+  })
+
+  it('an accepted guess keeps the points of earlier rounds', () => {
+    let state = decidedGame()
+    state.players.forEach(p => { p.score = (p.score ?? 0) + 10 })
+    state.gameData.roundPoints = Object.fromEntries(state.players.map(p => [p.id, p.role === 'civil' ? 1 : 0]))
+    state = logic.processMove(state, { type: 'ACCEPT_GUESS_COLLECTIVE' })
+    expect(state.players.map(p => p.score)).toEqual([10, 10, 10, 10, 12])
   })
 })
 

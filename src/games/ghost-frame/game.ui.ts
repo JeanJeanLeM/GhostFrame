@@ -613,8 +613,8 @@ export class GhostFrameGameUI {
             <strong class="text-beige-900">${state.gameData.guessPhase.guessWord}</strong>
           </p>
           <p class="text-beige-800 mb-4">
-            Mot secret des Experts : 
-            <strong class="text-beige-900">${state.gameData.guessPhase.secretWord || 'À définir par les joueurs'}</strong>
+            Scène des Experts :
+            <strong class="text-beige-900" data-experts-scene>${state.gameData.guessPhase.secretWord || 'voir le récap des images'}</strong>
           </p>
           
           ${state.gameData.guessPhase.needsValidation ? `

@@ -52,6 +52,7 @@ export function toImagePair(entry: PairManifestEntry, random: () => number = Mat
     id: entry.id,
     civil: `${base}/${swap ? imgB : imgA}`,
     impostor: `${base}/${swap ? imgA : imgB}`,
+    ...(entry.label ? { label: entry.label } : {}),
   }
 }
 
