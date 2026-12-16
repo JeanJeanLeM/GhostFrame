@@ -31,13 +31,14 @@ Navigateur (Vite, inchangé)          Vercel Functions (api/)              Servi
 Écran Boutique ──── connexion ─────▶ (SDK du fournisseur d'auth)  ──────▶ Auth
       │
       ├─ GET /api/packs ───────────▶ catalogue + « possédé ? »    ──────▶ Postgres
-      ├─ POST /api/checkout ───────▶ crée la commande             ──────▶ Paiement
-      │        ◀── redirection vers la page de paiement hébergée
+      ├─ POST /api/checkout ───────▶ crée le panier (Storefront   ──────▶ Shopify
+      │                                API), id joueur en attribut
+      │        ◀── redirection vers le checkout Shopify
       │
       └─ GET /api/packs/:id/pairs ─▶ vérifie l'achat, renvoie le  ──────▶ Blob privé
                manifeste avec URLs signées (≈ 1 h)
 
-Paiement ── webhook commande payée ─▶ POST /api/webhooks/payment
+Shopify ── webhook orders/paid ─────▶ POST /api/webhooks/payment
                                         vérifie la signature, écrit
                                         l'achat (idempotent)          ──────▶ Postgres
 ```
@@ -49,7 +50,7 @@ déploie en Functions Node.js (Fluid Compute). Pas de migration de framework.
 
 | Besoin | Recommandé | Alternative | Note |
 | --- | --- | --- | --- |
-| Vente d'un catalogue de packs | **Shopify** (catégorie `commerce`) : catalogue, paiement, TVA, factures | Stripe Checkout (`payments`) si on vend 2–3 packs fixes sans vouloir gérer un catalogue | Shopify gère la TVA européenne (OSS) et les factures ; avec Stripe il faut le faire soi-même. |
+| Vente d'un catalogue de packs | **Shopify** (catégorie `commerce`), **retenu** : catalogue, paiement, TVA, factures | — | Décidé le 16/12/2026. Shopify gère la TVA européenne (OSS) et les factures. Les packs sont des produits numériques sans expédition ; l'achat est accordé par le webhook de commande payée. |
 | Compte joueur | **Clerk** (natif Marketplace) : lien magique par e-mail | Better Auth (dans le code, avec Postgres) | Plus de numéro de téléphone : l'e-mail suffit, sans SMS ni mot de passe. |
 | Achats | **Postgres** (Neon ou Prisma Postgres via Marketplace) | — | Une table d'achats, voir plus bas. |
 | Images des packs | **Vercel Blob privé** | — | URLs signées côté serveur, rien en `public/`. |
@@ -92,9 +93,9 @@ vit dans Blob : `packs/<pack-id>/pairs.json` + images WebP, même format que
 | --- | --- | --- | --- |
 | 0 | Décisions | Valider les questions ouvertes ci-dessous | Réponses écrites ici |
 | 1 | Contenu | Produire le premier pack (8 à 12 paires, WebP 9:16). Les 4 thèmes de `design/archive/images-role-demo` (Concert pop, Match de foot, Tapis rouge, Keynote tech) sont une base. | Pack jouable en local |
-| 2 | Provisionner | Lier le projet Vercel ; installer commerce, auth, Postgres, Blob ; `vercel env pull` | Variables présentes en preview |
+| 2 | Provisionner | Lier le projet Vercel ; `vercel integration add shopify` (finir la connexion de la boutique Shopify dans le navigateur), puis auth, Postgres, Blob ; `vercel env pull` | Variables présentes en preview |
 | 3 | Lecture seule | `GET /api/packs` + écran Boutique (catalogue, prix, « Acheter ») ; packs servis depuis Blob privé | Catalogue visible en preview |
-| 4 | Achat | `POST /api/checkout`, page de paiement hébergée, webhook signé et idempotent, page de retour | Achat en mode test enregistré |
+| 4 | Achat | `POST /api/checkout` (panier Storefront avec l'id joueur en attribut), checkout Shopify, webhook `orders/paid` vérifié par HMAC et idempotent, page de retour | Achat en mode test enregistré |
 | 5 | Dans le jeu | Fusion des catalogues dans `pairs.ts`, choix du pack dans la config, cache hors ligne | Partie complète avec un pack acheté |
 | 6 | Légal | CGV, mentions, politique de confidentialité, renonciation au droit de rétractation pour le contenu numérique, factures | Pages en ligne, cases au paiement |
 | 7 | Lancement | Mode live, test d'achat réel + remboursement, suivi des erreurs | Premier achat réel encaissé et remboursé |
@@ -112,13 +113,13 @@ Chromium sur la preview.
 - **Droit de rétractation.** Pour du contenu numérique livré immédiatement, il faut l'accord
   exprès du client et sa renonciation, sinon il peut se rétracter pendant 14 jours.
 - **TVA.** Vente à des particuliers dans l'UE : TVA du pays de l'acheteur. Le fournisseur
-  commerce le gère ; avec Stripe seul, il faut l'activer (Stripe Tax).
+  commerce le gère : activer la collecte de TVA UE dans les réglages Shopify.
 - **Partage de compte.** Un compte peut être utilisé sur plusieurs téléphones : c'est voulu
   (soirée chez un ami), on n'ajoute pas de limite d'appareils au lancement.
 
 ## Questions ouvertes
 
-1. Shopify (catalogue + TVA + factures) ou Stripe Checkout (plus léger, TVA à configurer) ?
+1. ~~Shopify ou Stripe Checkout ?~~ **Shopify** (décidé le 16/12/2026).
 2. Prix d'un pack (2,99 € ? 4,99 €) et nombre de paires par pack ?
 3. Un pack « tout inclus » ou un abonnement ?
 4. Qui produit les images des packs, et avec quels droits ?
