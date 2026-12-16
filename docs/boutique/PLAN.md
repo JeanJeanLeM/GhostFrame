@@ -28,7 +28,7 @@ complet et gratuit avec les 32 paires actuelles, sans compte.
 ```
 Navigateur (Vite, inchangé)          Vercel Functions (api/)              Services
 ───────────────────────────          ───────────────────────              ────────
-Écran Boutique ──── connexion ─────▶ (SDK du fournisseur d'auth)  ──────▶ Auth
+Écran Boutique ──── connexion ─────▶ /api/auth/* (Better Auth)  ──────▶ Postgres + e-mail
       │
       ├─ GET /api/packs ───────────▶ catalogue + « possédé ? »    ──────▶ Postgres
       ├─ POST /api/checkout ───────▶ crée le panier (Storefront   ──────▶ Shopify
@@ -51,8 +51,9 @@ déploie en Functions Node.js (Fluid Compute). Pas de migration de framework.
 | Besoin | Recommandé | Alternative | Note |
 | --- | --- | --- | --- |
 | Vente d'un catalogue de packs | **Shopify** (catégorie `commerce`), **retenu** : catalogue, paiement, TVA, factures | — | Décidé le 16/12/2026. Shopify gère la TVA européenne (OSS) et les factures. Les packs sont des produits numériques sans expédition ; l'achat est accordé par le webhook de commande payée. |
-| Compte joueur | **Clerk** (natif Marketplace) : lien magique par e-mail | Better Auth (dans le code, avec Postgres) | Plus de numéro de téléphone : l'e-mail suffit, sans SMS ni mot de passe. |
-| Achats | **Postgres** (Neon ou Prisma Postgres via Marketplace) | — | Une table d'achats, voir plus bas. |
+| Compte joueur | **Better Auth**, **retenu** : bibliothèque dans `api/`, comptes dans notre Postgres, plugin lien magique | Clerk (service hébergé) | Le site n'est pas en Next.js : Better Auth marche avec de simples fonctions et n'ajoute pas de service. Connexion par lien e-mail, sans mot de passe ni numéro. |
+| E-mail du lien magique | Un fournisseur de la catégorie Messaging du Marketplace (ex. Resend) | — | Envoie le lien de connexion. |
+| Achats et comptes | **Neon Postgres** (Marketplace) | Prisma Postgres si on adopte Prisma | Tables de Better Auth + table d'achats. |
 | Images des packs | **Vercel Blob privé** | — | URLs signées côté serveur, rien en `public/`. |
 
 Ordre imposé par le Marketplace : catégorie → `discover` → `vercel integration add` → `vercel env pull`,
@@ -109,9 +110,10 @@ Chromium sur la preview.
 | Service | État | Variables (Preview + Production) |
 | --- | --- | --- |
 | Shopify | Connecté le 16/12/2026 (boutique de développement, intégration Marketplace sur l'équipe Charles' projects) | `SHOPIFY_STORE_DOMAIN`, `SHOPIFY_STOREFRONT_ACCESS_TOKEN`, `NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN`, `NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN`, `NEXT_PUBLIC_SHOPIFY_SHOP_ID` |
-| Auth | À faire | — |
-| Postgres | À faire | — |
-| Blob privé | À faire | — |
+| Blob privé | Créé le 16/12/2026 : store `ghostframe-packs`, accès privé, région cdg1 (Paris) | `BLOB_READ_WRITE_TOKEN` (aussi en Development) |
+| Neon Postgres | À connecter depuis le Marketplace | (`DATABASE_URL` attendu) |
+| E-mail (Messaging) | À connecter depuis le Marketplace | (clé d'API attendue) |
+| Better Auth | Pas un service : à configurer dans le code à l'étape 3 | `BETTER_AUTH_SECRET` à générer, `BETTER_AUTH_URL` en Production |
 
 Notes :
 - Le site est un build Vite : seules les variables `VITE_*` arrivent dans le navigateur. Les
