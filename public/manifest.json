@@ -1,7 +1,7 @@
 {
   "name": "Ghost Frame - Jeu de Déduction",
   "short_name": "Ghost Frame",
-  "description": "Un jeu de rôles déductif où civils et imposteurs s'affrontent",
+  "description": "Jeu de déduction et de bluff sur un seul téléphone : Experts, Novices et Fantôme, qui a la bonne photo ?",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#faf8f5",

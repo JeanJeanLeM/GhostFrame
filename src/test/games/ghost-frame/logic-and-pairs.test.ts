@@ -201,3 +201,15 @@ describe('pairs', () => {
     expect(pickPairsFromGamesPlayed([], 0, 2)).toEqual([])
   })
 })
+
+describe('player names are shown as text', () => {
+  it('a name with HTML characters is displayed as typed and adds no element', () => {
+    const state = gameWith(['civil', 'civil', 'impostor'])
+    state.players[0].name = '<b>Zoé</b> & "Léa"'
+    state.gameData.firstPlayer = state.players[0].name
+    const screen = new GhostFrameGameUI().renderGameBoard(state)
+    expect(screen.querySelector('b')).toBeNull()
+    const names = [...screen.querySelectorAll('.game-card-name')].map(n => n.textContent)
+    expect(names[0]).toBe('<b>Zoé</b> & "Léa"')
+  })
+})
