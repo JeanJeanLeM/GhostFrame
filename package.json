@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Jeu de déduction multi-joueurs en temps réel où civils et imposteurs s'affrontent",
+  "description": "Jeu de déduction et de bluff sur un seul téléphone : Experts, Novices et Fantôme, qui a la bonne photo ?",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",

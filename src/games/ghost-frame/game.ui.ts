@@ -7,6 +7,7 @@ import {
 import { getStoredGamesPlayed, recordGameSessionCompleted } from './gamesPlayedStorage'
 import { RULES_SUMMARY, smallGroupSpeechNote } from './playCopy'
 import { ghostFrameLogoHtml } from './logo'
+import { escapeHtml } from './escapeHtml'
 import { PAIRS_THEME, fetchPairs, getImagePairsFromGamesPlayed } from './pairs'
 import QRCode from 'qrcode'
 import { MIN_PLAYERS, MAX_PLAYERS } from './game.config'
@@ -161,7 +162,7 @@ export class GhostFrameGameUI {
 
       <div class="relative z-10 w-full max-w-sm flex flex-col items-center justify-center flex-1 px-4 py-6">
         ${ghostFrameLogoHtml('w-full max-w-[220px] h-auto mx-auto drop-shadow-2xl mb-4')}
-        <p class="text-white text-sm text-center mb-8 leading-snug font-semibold [text-shadow:0_1px_4px_rgba(0,0,0,0.55)]">
+        <p class="text-blue-950 text-sm text-center mb-8 leading-snug font-semibold bg-white/75 backdrop-blur-sm rounded-xl px-4 py-2 shadow-sm" data-home-tagline>
           Jeu de déduction et de bluff<br>Qui a la bonne photo ?
         </p>
 
@@ -467,7 +468,7 @@ export class GhostFrameGameUI {
       
       <div class="bg-error-100 border-2 border-error-500 rounded-xl p-2 mb-2 text-center max-w-md mx-auto">
         <p class="text-beige-800 text-xs">Premier joueur :</p>
-        <div class="text-lg font-bold text-error-600">${state.gameData.firstPlayer}</div>
+        <div class="text-lg font-bold text-error-600">${escapeHtml(state.gameData.firstPlayer)}</div>
       </div>
       
       <p class="text-warning-700 font-semibold text-xs text-center mb-2">⚠️ Cliquez sur un joueur pour l'éliminer</p>
@@ -505,7 +506,7 @@ export class GhostFrameGameUI {
       ${lastEliminated ? `
         <div class="bg-beige-200/80 backdrop-blur-sm rounded-2xl p-6 border border-beige-400 mb-8 text-center">
           <div class="text-6xl mb-4">💀</div>
-          <h2 class="text-2xl font-bold text-beige-900 mb-4">${lastEliminated.playerName} a été éliminé</h2>
+          <h2 class="text-2xl font-bold text-beige-900 mb-4">${escapeHtml(lastEliminated.playerName)} a été éliminé</h2>
         </div>
         
         ${isGhostEliminated && state.gameData.guessPhase.isActive ? `
@@ -514,7 +515,7 @@ export class GhostFrameGameUI {
               <div class="text-4xl mb-3">📱</div>
               <h3 class="text-xl font-bold text-primary-700 mb-2">Passez le téléphone !</h3>
               <p class="text-beige-800">
-                Donnez le téléphone à <strong class="text-beige-900">${lastEliminated.playerName}</strong>
+                Donnez le téléphone à <strong class="text-beige-900">${escapeHtml(lastEliminated.playerName)}</strong>
               </p>
               <p class="text-sm text-beige-600 mt-2">
                 Le Fantôme peut tenter de deviner le mot secret pour gagner !
@@ -610,11 +611,11 @@ export class GhostFrameGameUI {
           <div class="text-lg font-semibold text-primary-700 mb-2">🎯 Devinette du Fantôme</div>
           <p class="text-beige-800 mb-4">
             Le Fantôme a deviné : 
-            <strong class="text-beige-900">${state.gameData.guessPhase.guessWord}</strong>
+            <strong class="text-beige-900">${escapeHtml(state.gameData.guessPhase.guessWord)}</strong>
           </p>
           <p class="text-beige-800 mb-4">
             Scène des Experts :
-            <strong class="text-beige-900" data-experts-scene>${state.gameData.guessPhase.secretWord || 'voir le récap des images'}</strong>
+            <strong class="text-beige-900" data-experts-scene>${escapeHtml(state.gameData.guessPhase.secretWord || 'voir le récap des images')}</strong>
           </p>
           
           ${state.gameData.guessPhase.needsValidation ? `
@@ -717,7 +718,7 @@ export class GhostFrameGameUI {
             <div class="card-face card-front setup-card-face">
               <div class="game-card-emoji">${isConfigured ? '✅' : emoji}</div>
               <div class="game-card-separator"></div>
-              <div class="game-card-name">${isConfigured ? player.name : needsToSeeRole ? player.name : 'Carte Libre'}</div>
+              <div class="game-card-name">${isConfigured || needsToSeeRole ? escapeHtml(player.name) : 'Carte Libre'}</div>
             </div>
           </div>
         </div>
@@ -744,7 +745,7 @@ export class GhostFrameGameUI {
         <div class="game-card ${isEliminated ? 'eliminated' : canVote ? 'votable' : 'normal'}" data-player-id="${player.id}">
           <div class="game-card-emoji">${isEliminated ? '💀' : emoji}</div>
           <div class="game-card-separator"></div>
-          <div class="game-card-name">${player.name}</div>
+          <div class="game-card-name">${escapeHtml(player.name)}</div>
           ${isEliminated ? `
             <div class="game-card-status">Éliminé</div>
           ` : ''}
@@ -1178,7 +1179,7 @@ export class GhostFrameGameUI {
     const newRoundBanner = skipNameStep ? `
       <div class="bg-warning-100 border border-warning-500 rounded-xl p-3 mb-3">
         <div class="text-warning-700 font-semibold">🔄 Nouvelle manche</div>
-        <div class="text-beige-900 text-lg font-bold mt-1">${player.name}</div>
+        <div class="text-beige-900 text-lg font-bold mt-1">${escapeHtml(player.name)}</div>
         <div class="text-beige-700 text-sm">Score actuel : ${player.score || 0} pts</div>
       </div>
     ` : ''
@@ -1195,7 +1196,7 @@ export class GhostFrameGameUI {
         >
       </div>
     ` : `
-      <input type="hidden" id="player-name-input" value="${player.name}">
+      <input type="hidden" id="player-name-input" value="${escapeHtml(player.name)}">
     `
 
     const actionButtons = `
@@ -1276,7 +1277,7 @@ export class GhostFrameGameUI {
     const newRoundBanner = skipNameStep ? `
       <div class="bg-warning-100 border border-warning-500 rounded-xl p-3 mb-3">
         <div class="text-warning-700 font-semibold">🔄 Nouvelle manche</div>
-        <div class="text-beige-900 text-lg font-bold mt-1">${player.name}</div>
+        <div class="text-beige-900 text-lg font-bold mt-1">${escapeHtml(player.name)}</div>
         <div class="text-beige-700 text-sm">Score actuel : ${player.score || 0} pts</div>
       </div>
     ` : ''
@@ -1515,7 +1516,7 @@ export class GhostFrameGameUI {
             Voulez-vous vraiment éliminer
           </p>
           <div class="bg-beige-100 rounded-lg p-3 mb-4 border border-beige-400">
-            <span class="text-beige-900 font-bold text-lg">${playerName}</span>
+            <span class="text-beige-900 font-bold text-lg">${escapeHtml(playerName)}</span>
           </div>
           <p class="text-warning-700 text-sm font-medium">
             ⚠️ Cette action révélera son rôle à tout le monde !
@@ -1758,7 +1759,7 @@ export class GhostFrameGameUI {
           <div class="flex items-center">
             <span class="text-2xl mr-3">${medal}</span>
             <div>
-              <div class="font-semibold text-beige-900">${player.name}</div>
+              <div class="font-semibold text-beige-900">${escapeHtml(player.name)}</div>
             </div>
           </div>
           <div class="text-right">
