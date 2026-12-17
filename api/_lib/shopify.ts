@@ -126,3 +126,63 @@ export async function listPacks(env: ShopifyEnv, fetchImpl: typeof fetch = fetch
   const nodes = body.data?.collection?.products.nodes ?? []
   return nodes.map(toPack).filter((p): p is Pack => p !== null)
 }
+
+// --- Checkout and webhook support ---
+
+/** Cart attribute that carries the player id to the order (as an order note attribute). */
+export const USER_ID_ATTRIBUTE = 'ghostframe_user_id'
+
+const CART_CREATE = /* GraphQL */ `
+  mutation CartCreate($input: CartInput!) @inContext(country: FR, language: FR) {
+    cartCreate(input: $input) {
+      cart { id checkoutUrl }
+      userErrors { field message }
+    }
+  }
+`
+
+/** Creates a one-pack cart for a signed-in player and returns Shopify's checkout URL. */
+export async function createPackCheckout(
+  input: { variantId: string; email: string; userId: string },
+  env: ShopifyEnv,
+  fetchImpl: typeof fetch = fetch
+): Promise<string> {
+  const body = await storefrontQuery<{
+    data?: { cartCreate: { cart: { checkoutUrl: string } | null; userErrors: { message: string }[] } }
+  }>(
+    CART_CREATE,
+    {
+      input: {
+        lines: [{ merchandiseId: input.variantId, quantity: 1 }],
+        buyerIdentity: { email: input.email, countryCode: 'FR' },
+        attributes: [{ key: USER_ID_ATTRIBUTE, value: input.userId }],
+      },
+    },
+    env,
+    fetchImpl
+  )
+  const result = body.data?.cartCreate
+  if (!result?.cart || result.userErrors.length) {
+    throw new ShopifyRequestError(`Panier refusé : ${result?.userErrors.map((e) => e.message).join(' ; ') || 'réponse vide'}`)
+  }
+  return result.cart.checkoutUrl
+}
+
+const PRODUCT_PACK = /* GraphQL */ `
+  query ProductPack($id: ID!) {
+    product(id: $id) { packId: metafield(namespace: "ghostframe", key: "pack_id") { value } }
+  }
+`
+
+/** Pack id of a Shopify product (numeric id from a webhook, or GID), or null if it is not a pack. */
+export async function packIdForProduct(productId: string | number, env: ShopifyEnv, fetchImpl: typeof fetch = fetch): Promise<string | null> {
+  const gid = String(productId).startsWith('gid://') ? String(productId) : `gid://shopify/Product/${productId}`
+  const body = await storefrontQuery<{ data?: { product: { packId: { value: string } | null } | null } }>(
+    PRODUCT_PACK,
+    { id: gid },
+    env,
+    fetchImpl
+  )
+  const value = body.data?.product?.packId?.value?.trim()
+  return value && /^[a-z0-9][a-z0-9-]*$/.test(value) ? value : null
+}

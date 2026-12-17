@@ -104,3 +104,31 @@ describe('shop account', () => {
     expect(html).toContain('shop-sign-out')
   })
 })
+
+import { fetchOwnedPacks, startCheckout } from '../../../games/ghost-frame/shop'
+
+describe('shop purchases (client)', () => {
+  const pack = { id: 'pack-test', title: 'Pack test', description: '', price: '4.99', currency: 'EUR', pairCount: 15, cover: null }
+
+  it('shows Acheter disabled when signed out, active when signed in, Acheté when owned', () => {
+    const el = document.createElement('div')
+    el.innerHTML = renderShopCatalogue({ ok: true, packs: [pack] }, { signedIn: false, owned: new Set() })
+    expect(el.querySelector('button')!.hasAttribute('disabled')).toBe(true)
+    el.innerHTML = renderShopCatalogue({ ok: true, packs: [pack] }, { signedIn: true, owned: new Set() })
+    expect(el.querySelector('[data-shop-buy="pack-test"]')).not.toBeNull()
+    el.innerHTML = renderShopCatalogue({ ok: true, packs: [pack] }, { signedIn: true, owned: new Set(['pack-test']) })
+    expect(el.querySelector('[data-shop-owned]')).not.toBeNull()
+    expect(el.querySelector('[data-shop-buy]')).toBeNull()
+  })
+
+  it('reads owned packs and starts a checkout that only accepts https URLs', async () => {
+    expect(await fetchOwnedPacks((async () => new Response(JSON.stringify({ packs: ['pack-test', 3] }))) as typeof fetch)).toEqual(new Set(['pack-test']))
+    expect(await fetchOwnedPacks((async () => { throw new Error('x') }) as typeof fetch)).toEqual(new Set())
+    const ok = (async () => new Response(JSON.stringify({ checkoutUrl: 'https://ghost-frame.myshopify.com/c' }))) as typeof fetch
+    expect(await startCheckout('pack-test', ok)).toEqual({ ok: true, url: 'https://ghost-frame.myshopify.com/c' })
+    const js = (async () => new Response(JSON.stringify({ checkoutUrl: 'javascript:alert(1)' }))) as typeof fetch
+    expect(await startCheckout('pack-test', js)).toEqual({ ok: false, reason: 'error' })
+    expect(await startCheckout('pack-test', (async () => new Response('', { status: 401 })) as typeof fetch)).toEqual({ ok: false, reason: 'signed-out' })
+    expect(await startCheckout('pack-test', (async () => new Response('', { status: 409 })) as typeof fetch)).toEqual({ ok: false, reason: 'owned' })
+  })
+})

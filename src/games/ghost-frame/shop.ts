@@ -42,6 +42,16 @@ export function formatPrice(amount: string, currency: string): string {
   }
 }
 
+function buyButtonHtml(pack: ShopPack, view: ShopViewState): string {
+  if (view.owned.has(pack.id)) {
+    return `<span data-shop-owned class="py-2 px-3 rounded-lg bg-green-100 text-green-900 text-sm font-semibold">Acheté ✓</span>`
+  }
+  if (!view.signedIn) {
+    return `<button type="button" disabled class="py-2 px-3 rounded-lg bg-beige-400 text-beige-800 text-sm font-semibold cursor-not-allowed" title="Connectez-vous pour acheter">Acheter</button>`
+  }
+  return `<button type="button" data-shop-buy="${escapeHtml(pack.id)}" class="py-2 px-3 rounded-lg bg-[#2E6BB0] hover:bg-[#255a96] text-white text-sm font-semibold">Acheter</button>`
+}
+
 function coverHtml(pack: ShopPack): string {
   const url = pack.cover?.url ?? ''
   if (!/^https:\/\//.test(url)) {
@@ -50,8 +60,13 @@ function coverHtml(pack: ShopPack): string {
   return `<img src="${escapeHtml(url)}" alt="${escapeHtml(pack.cover?.alt ?? '')}" class="w-20 h-28 flex-shrink-0 rounded-lg object-cover" loading="lazy" />`
 }
 
-/** Body of the shop overlay for a loaded catalogue. Buying is not open yet. */
-export function renderShopCatalogue(catalogue: ShopCatalogue): string {
+export interface ShopViewState {
+  signedIn: boolean
+  owned: ReadonlySet<string>
+}
+
+/** Body of the shop overlay. Buying needs an account; owned packs show as bought. */
+export function renderShopCatalogue(catalogue: ShopCatalogue, view: ShopViewState = { signedIn: false, owned: new Set() }): string {
   if (!catalogue.ok) {
     return `<p data-shop-error class="text-beige-800 text-sm text-center py-6">La boutique est indisponible pour le moment. Le jeu reste jouable avec toutes ses paires gratuites.</p>`
   }
@@ -70,9 +85,7 @@ export function renderShopCatalogue(catalogue: ShopCatalogue): string {
             <p class="text-sm text-beige-800 line-clamp-3 mb-2">${escapeHtml(pack.description)}</p>
             <div class="mt-auto flex items-center justify-between gap-2">
               <span data-shop-price class="font-semibold text-beige-900">${escapeHtml(formatPrice(pack.price, pack.currency))}</span>
-              <button type="button" disabled class="py-2 px-3 rounded-lg bg-beige-400 text-beige-800 text-sm font-semibold cursor-not-allowed" title="Bientôt disponible">
-                Bientôt
-              </button>
+${buyButtonHtml(pack, view)}
             </div>
           </div>
         </li>`
@@ -150,4 +163,39 @@ export function renderShopAccount(account: ShopAccount, notice: '' | 'sent' | 'i
       </div>
       ${message}
     </form>`
+}
+
+// --- Purchases ---
+
+/** Ids of the packs the signed-in player owns. Errors give an empty list. */
+export async function fetchOwnedPacks(fetchImpl: typeof fetch = fetch): Promise<Set<string>> {
+  try {
+    const res = await fetchImpl('/api/me/packs', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+    if (!res.ok) return new Set()
+    const body = (await res.json()) as { packs?: unknown }
+    return new Set(Array.isArray(body.packs) ? body.packs.filter((p): p is string => typeof p === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
+
+export type CheckoutResult = { ok: true; url: string } | { ok: false; reason: 'signed-out' | 'owned' | 'error' }
+
+/** Asks the server for a Shopify checkout URL for one pack. Only Shopify checkout URLs are accepted. */
+export async function startCheckout(packId: string, fetchImpl: typeof fetch = fetch): Promise<CheckoutResult> {
+  try {
+    const res = await fetchImpl('/api/checkout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ packId }),
+    })
+    if (res.status === 401) return { ok: false, reason: 'signed-out' }
+    if (res.status === 409) return { ok: false, reason: 'owned' }
+    if (!res.ok) return { ok: false, reason: 'error' }
+    const url = ((await res.json()) as { checkoutUrl?: unknown }).checkoutUrl
+    return typeof url === 'string' && /^https:\/\//.test(url) ? { ok: true, url } : { ok: false, reason: 'error' }
+  } catch {
+    return { ok: false, reason: 'error' }
+  }
 }
