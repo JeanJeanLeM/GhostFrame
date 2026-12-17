@@ -75,3 +75,32 @@ describe('renderShopCatalogue', () => {
     expect(renderShopCatalogue({ ok: false })).toContain('data-shop-error')
   })
 })
+
+import { fetchShopAccount, requestMagicLink, renderShopAccount } from '../../../games/ghost-frame/shop'
+
+describe('shop account', () => {
+  it('reads the session email, and treats errors as signed out', async () => {
+    const ok = (async () => new Response(JSON.stringify({ user: { email: 'a@b.fr' } }))) as typeof fetch
+    expect(await fetchShopAccount(ok)).toEqual({ signedIn: true, email: 'a@b.fr' })
+    expect(await fetchShopAccount((async () => new Response('null')) as typeof fetch)).toEqual({ signedIn: false })
+    expect(await fetchShopAccount((async () => { throw new Error('offline') }) as typeof fetch)).toEqual({ signedIn: false })
+  })
+
+  it('requests a magic link that comes back to the shop', async () => {
+    const f = vi.fn(async () => new Response('{}')) as unknown as typeof fetch
+    expect(await requestMagicLink('  a@b.fr ', f)).toBe('sent')
+    const [u, init] = (f as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit]
+    expect(u).toBe('/api/auth/sign-in/magic-link')
+    expect(JSON.parse(init.body as string)).toMatchObject({ email: 'a@b.fr', callbackURL: '/?boutique=1' })
+    expect(await requestMagicLink('pas-un-email', f)).toBe('invalid')
+    expect(await requestMagicLink('a@b.fr', (async () => new Response('', { status: 500 })) as typeof fetch)).toBe('error')
+  })
+
+  it('renders the form or the signed-in state, escaping the email', () => {
+    expect(renderShopAccount({ signedIn: false })).toContain('id="shop-sign-in"')
+    expect(renderShopAccount({ signedIn: false }, 'sent')).toContain('data-shop-notice="sent"')
+    const html = renderShopAccount({ signedIn: true, email: '<b>x</b>@y.fr' })
+    expect(html).toContain('&lt;b&gt;')
+    expect(html).toContain('shop-sign-out')
+  })
+})

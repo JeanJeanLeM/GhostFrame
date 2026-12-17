@@ -87,13 +87,22 @@ describe('GET /api/packs/:id/pairs', () => {
     expect(packIdFromUrl('https://ghostframe.test/api/packs')).toBeNull()
   })
 
-  it('answers 401 without a session (today: everyone)', async () => {
+  it('answers 401 without a session, without reading Blob', async () => {
     const store = fakeStore()
-    const res = await handlePackPairs(new Request(url('pack-test')))
+    const res = await handlePackPairs(new Request(url('pack-test')), deps({ getUserId: async () => null, store }))
     expect(res.status).toBe(401)
-    const res2 = await handlePackPairs(new Request(url('pack-test')), deps({ getUserId: async () => null, store }))
-    expect(res2.status).toBe(401)
     expect(store.readManifest).not.toHaveBeenCalled()
+  })
+
+  it('answers 503 when the session cannot be checked', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const res = await handlePackPairs(new Request(url('pack-test')), deps({ getUserId: async () => { throw new Error('db down') } }))
+    expect(res.status).toBe(503)
+  })
+
+  it('refuses a signed-in player while purchases do not exist (default deps)', async () => {
+    const { defaultDeps } = await import('../../../api/packs/[id]/pairs.js')
+    expect(await defaultDeps.hasPurchased('user-1', 'pack-test')).toBe(false)
   })
 
   it('answers 403 for a pack the player has not bought, without reading Blob', async () => {

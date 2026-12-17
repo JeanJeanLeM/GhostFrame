@@ -1,13 +1,14 @@
 import { loadSignedPack, PACK_ID_PATTERN, blobPackStore, type PackStore } from '../../_lib/packStore.js'
+import { getUserId } from '../../_lib/auth.js'
 
 /**
  * GET /api/packs/:id/pairs: the pairs of a pack the player owns, with image URLs valid about 1 h.
  *
  * Order of checks: method, pack id, session (401), purchase (403), content (404).
- * Player accounts and purchases do not exist yet, so every request ends at 401 for now.
+ * Purchases do not exist yet, so a signed-in player gets 403 for now.
  */
 export interface PairsDeps {
-  /** Signed-in player id, or null. Wired to Better Auth in the accounts step. */
+  /** Signed-in player id (Better Auth session cookie), or null. */
   getUserId(request: Request): Promise<string | null>
   /** Whether this player has a paid, non-refunded purchase of the pack. Wired to Postgres in the purchase step. */
   hasPurchased(userId: string, packId: string): Promise<boolean>
@@ -15,7 +16,7 @@ export interface PairsDeps {
 }
 
 export const defaultDeps: PairsDeps = {
-  getUserId: async () => null,
+  getUserId,
   hasPurchased: async () => false,
   store: blobPackStore,
 }
@@ -35,7 +36,13 @@ export async function handlePackPairs(request: Request, deps: PairsDeps = defaul
   if (!packId || !PACK_ID_PATTERN.test(packId)) {
     return Response.json({ error: 'Pack inconnu' }, { status: 404, headers: noStore })
   }
-  const userId = await deps.getUserId(request)
+  let userId: string | null
+  try {
+    userId = await deps.getUserId(request)
+  } catch (e) {
+    console.error('[api/packs/:id/pairs] session', e)
+    return Response.json({ error: 'Connexion indisponible' }, { status: 503, headers: noStore })
+  }
   if (!userId) {
     return Response.json({ error: 'Connexion requise' }, { status: 401, headers: noStore })
   }
