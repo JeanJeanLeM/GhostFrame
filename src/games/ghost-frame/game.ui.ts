@@ -893,7 +893,7 @@ export class GhostFrameGameUI {
         </div>
         <p class="text-beige-700 text-xs mb-3 flex-shrink-0">Des packs de paires en préparation. Votez pour ceux que vous voulez voir en premier : les plus demandés seront produits d’abord. Le jeu reste complet sans achat.</p>
         <div id="shop-account" class="mb-3 flex-shrink-0"></div>
-        <div id="shop-content" class="overflow-y-auto min-h-0">
+        <div id="shop-content" class="overflow-y-auto overscroll-contain no-scrollbar min-h-0">
           <p class="text-beige-700 text-sm text-center py-6">Chargement…</p>
         </div>
       </div>

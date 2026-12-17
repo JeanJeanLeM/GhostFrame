@@ -105,8 +105,8 @@ export function renderShopFilters(data: ShopData, f: ShopFilters): string {
   const humours = [chip('humour', '', 'Tous les humours', !f.humour), ...Object.entries(data.humours).map(([id, label]) => chip('humour', id, label, f.humour === id))]
   return `
     <div class="flex flex-col gap-2 mb-3" data-shop-filters>
-      <div class="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Style">${styles.join('')}</div>
-      <div class="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Humour">${humours.join('')}</div>
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1" role="group" aria-label="Style">${styles.join('')}</div>
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1" role="group" aria-label="Humour">${humours.join('')}</div>
       <div class="flex items-center gap-1.5 text-xs text-beige-700" role="group" aria-label="Tri">
         <span>Trier :</span>${chip('sort', 'votes', 'Les plus demandés', f.sort === 'votes')}${chip('sort', 'title', 'A → Z', f.sort === 'title')}
       </div>
