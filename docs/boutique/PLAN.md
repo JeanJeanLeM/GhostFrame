@@ -6,7 +6,7 @@ images, compte par numéro non vérifié. Ce plan la remplace ; on peut en réut
 
 ## Objectif
 
-Un joueur achète un **pack de paires** (par exemple « Tapis rouge », 8 paires). Après paiement,
+Un joueur achète un **pack de paires** (par exemple « Tapis rouge », 15 paires à 4,99 €). Après paiement,
 ces paires s'ajoutent à celles que le jeu tire, sur tous ses appareils. Sans achat, le jeu reste
 complet et gratuit avec les 32 paires actuelles, sans compte.
 
@@ -93,7 +93,7 @@ vit dans Blob : `packs/<pack-id>/pairs.json` + images WebP, même format que
 | # | Étape | Contenu | Fin quand |
 | --- | --- | --- | --- |
 | 0 | Décisions | Valider les questions ouvertes ci-dessous | Réponses écrites ici |
-| 1 | Contenu | Produire le premier pack (8 à 12 paires, WebP 9:16). Les 4 thèmes de `design/archive/images-role-demo` (Concert pop, Match de foot, Tapis rouge, Keynote tech) sont une base. | Pack jouable en local |
+| 1 | Contenu | Produire le premier pack (15 paires, WebP 9:16). Les 4 thèmes de `design/archive/images-role-demo` (Concert pop, Match de foot, Tapis rouge, Keynote tech) sont une base. | Pack jouable en local |
 | 2 | Provisionner | Lier le projet Vercel ; `vercel integration add shopify` (finir la connexion de la boutique Shopify dans le navigateur), puis auth, Postgres, Blob ; `vercel env pull` | Variables présentes en preview |
 | 3 | Lecture seule | `GET /api/packs` + écran Boutique (catalogue, prix, « Acheter ») ; packs servis depuis Blob privé | Catalogue visible en preview |
 | 4 | Achat | `POST /api/checkout` (panier Storefront avec l'id joueur en attribut), checkout Shopify, webhook `orders/paid` vérifié par HMAC et idempotent, page de retour | Achat en mode test enregistré |
@@ -186,7 +186,8 @@ une fois le domaine d'envoi vérifié.
 ## Questions ouvertes
 
 1. ~~Shopify ou Stripe Checkout ?~~ **Shopify** (décidé le 16/12/2026).
-2. Prix d'un pack et nombre de paires : **en attente**. Répartition calculée le 17/12/2026
+2. ~~Prix d'un pack et nombre de paires ?~~ **4,99 € TTC pour 15 paires** (décidé le 17/12/2026 ;
+   environ 3,83 € restent par vente en France). Répartition calculée le 17/12/2026
    (TVA française 20 %, Shopify Payments plan Basic 1,5 % + 0,25 € par paiement par carte
    européenne standard, d'après des sources tierces à confirmer sur la page tarifs de Shopify) :
 
