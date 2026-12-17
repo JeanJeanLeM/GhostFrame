@@ -213,3 +213,21 @@ describe('player names are shown as text', () => {
     expect(names[0]).toBe('<b>Zoé</b> & "Léa"')
   })
 })
+
+describe('AI images are labelled as parody', () => {
+  it('the home screen says every image is AI-generated parody', () => {
+    const state = createInitialGameState()
+    state.phase = 'home'
+    const notice = new GhostFrameGameUI().renderGameBoard(state).querySelector('[data-ai-notice]')
+    expect(notice?.textContent).toMatch(/générées par IA/)
+    expect(notice?.textContent).toMatch(/parodi/)
+  })
+
+  it('both images of the scores recap carry the badge', () => {
+    let state = gameWith(['civil', 'civil', 'impostor'])
+    state = eliminate(state, 2)
+    const screen = new GhostFrameGameUI().renderGameBoard(state)
+    const badges = [...screen.querySelectorAll('[data-ai-badge]')].map(b => b.textContent?.trim())
+    expect(badges).toEqual(['IA · parodie', 'IA · parodie'])
+  })
+})

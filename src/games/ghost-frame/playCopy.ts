@@ -12,3 +12,15 @@ export function smallGroupSpeechNote(playerCount: number): string | null {
   }
   return null
 }
+
+/** Short label shown on every pair image (art. 226-8 Code pénal, AI Act art. 50). */
+export const AI_BADGE = 'IA · parodie'
+
+/** Notice on the home screen: every pair image is AI-generated and fictional. */
+export const AI_NOTICE =
+  "Toutes les images sont générées par IA. Scènes fictives et parodiques, sans lien avec la réalité ni accord des personnes représentées."
+
+/** Badge laid over a pair image. Its parent must be positioned (relative). */
+export function aiBadgeHtml(): string {
+  return `<span data-ai-badge class="absolute top-2 left-2 z-10 rounded-md bg-black/70 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white pointer-events-none">${AI_BADGE}</span>`
+}
