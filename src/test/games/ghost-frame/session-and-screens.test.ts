@@ -193,6 +193,15 @@ describe('rules summary and small-table note', () => {
     expect(screen.querySelectorAll('[data-rules-summary]')).toHaveLength(1)
   })
 
+  it('says who wins when only two players are left', () => {
+    const state = createInitialGameState()
+    state.phase = 'rules'
+    const rule = board(state).querySelector('[data-two-left-rule]')
+    expect(rule?.textContent).toContain('Quand il ne reste que 2 joueurs')
+    expect(rule?.textContent).toContain('sinon le Novice')
+    expect(RULES_SUMMARY).toContain('sinon le Novice')
+  })
+
   it('shows the speaking-turn note for 3 and 4 players only', () => {
     expect(smallGroupSpeechNote(3)).toMatch(/tours de parole/)
     expect(smallGroupSpeechNote(4)).toMatch(/tours de parole/)

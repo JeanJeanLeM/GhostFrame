@@ -342,11 +342,15 @@ export class GhostFrameGameLogic {
     state.gameData.guessPhase.needsValidation = false
     
     // Déterminer qui gagne parmi les survivants selon les règles normales
+    // (dont « deux joueurs restants : le Novice gagne face à l'Expert »)
+    const normalWinner = this.checkVictoryConditions(state)
     const remainingPlayers = state.players.filter(p => !p.isEliminated)
     const survivorCivils = remainingPlayers.filter(p => p.role === 'civil')
     const survivorImpostors = remainingPlayers.filter(p => p.role === 'impostor')
     
-    if (survivorCivils.length > 0 && survivorImpostors.length === 0) {
+    if (normalWinner) {
+      state.winner = normalWinner
+    } else if (survivorCivils.length > 0 && survivorImpostors.length === 0) {
       state.winner = { type: 'civils', survivors: survivorCivils.map(p => p.id) }
     } else if (survivorImpostors.length > 0 && survivorCivils.length === 0) {
       state.winner = { type: 'impostors', survivors: survivorImpostors.map(p => p.id) }
@@ -490,6 +494,15 @@ export class GhostFrameGameLogic {
       return {
         type: 'ghost-frame',
         survivors: survivorWhite.map(p => p.id)
+      }
+    }
+    
+    // Deux joueurs restants : la partie s'arrête et le camp minoritaire gagne.
+    // Le Fantôme passe en premier (cas ci-dessus) ; avec un Expert et un Novice, le Novice gagne.
+    if (survivors.length === 2 && survivorImpostors.length === 1 && survivorCivils.length === 1) {
+      return {
+        type: 'impostors',
+        survivors: survivorImpostors.map(p => p.id)
       }
     }
     

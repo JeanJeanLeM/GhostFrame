@@ -46,3 +46,10 @@ PHASE 4 : Vote (simultané)
 Le rédacteur en chef demande : « Qui, selon vous, n'a pas la bonne photo ? » Chacun désigne un joueur. Révélation simultanée.
 
 On répète jusqu'à ce que les conditions de victoire soient atteintes.
+
+CONDITIONS DE VICTOIRE
+Le Fantôme gagne s'il est encore en jeu quand il ne reste que deux joueurs, ou si, une fois éliminé, il devine la scène des Experts (la table valide sa réponse).
+Les Experts gagnent quand les Novices et le Fantôme sont éliminés, sans que le Fantôme ait deviné la scène.
+Les Novices gagnent quand les Experts et le Fantôme sont éliminés, ou quand il ne reste qu'un Novice face à un Expert.
+
+Quand il ne reste que deux joueurs, la partie s'arrête sans dernier vote : le plus petit camp gagne. D'abord le Fantôme (sans image), sinon le Novice (mauvaise image).
