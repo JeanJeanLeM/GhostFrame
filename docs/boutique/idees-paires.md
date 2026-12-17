@@ -363,6 +363,78 @@ paires « Le bac », « La grille », « Le portant »).
 
 ---
 
+## Évaluation des 32 idées (17/12/2026)
+
+Notes de 1 à 3 sur trois critères : **Bluff** (combien de temps les Novices tiennent avec les mots
+communs), **Détail** (la différence finit-elle par se dire clairement ?), **Génération** (A et B
+faciles à obtenir avec le même cadrage). Total sur 9. Constat général : les paires où seul un
+élément localisé change tiennent mieux que celles où tout le décor change, car un décor entier
+se trahit dès la première question (« il y a du monde ? »).
+
+| Note | Paire | Pack | B | D | G | Remarque |
+| --- | --- | --- | --- | --- | --- | --- |
+| 9 | Victor Hugo | Histoire | 3 | 3 | 3 | Visage connu, un seul objet change. |
+| 9 | Pasteur | Histoire | 3 | 3 | 3 | « Verre, liquide, mélange » tient longtemps. |
+| 9 | Le Roi-Soleil | Histoire | 3 | 3 | 3 | Le miroir est commun aux deux. |
+| 9 | Les manchots | Animaux | 3 | 3 | 3 | Animaux / humains, même composition. |
+| 9 | Les flamants | Animaux | 3 | 3 | 3 | Mécanique « matière », très lisible. |
+| 9 | Le gâteau d'anniversaire | Quotidien | 3 | 3 | 3 | |
+| 9 | Le grille-pain | Quotidien | 3 | 3 | 3 | Doublon de grille-pain avec « La keynote ». |
+| 9 | La keynote | Paparazzi | 3 | 3 | 3 | Changer l'objet pour éviter le doublon. |
+| 8 | Marie-Antoinette | Histoire | 3 | 3 | 2 | Bien cadrer le haut de la perruque. |
+| 8 | Charlemagne | Histoire | 2 | 3 | 3 | |
+| 8 | Molière | Histoire | 3 | 2 | 3 | |
+| 8 | Le paresseux | Animaux | 2 | 3 | 3 | |
+| 8 | Le hérisson | Animaux | 3 | 2 | 3 | Proche à la vignette, c'est voulu. |
+| 8 | Les bottes | Quotidien | 3 | 3 | 2 | Mécanique de « Le bac ». |
+| 8 | Le bain | Quotidien | 2 | 3 | 3 | |
+| 8 | Les chariots | Quotidien | 3 | 2 | 3 | |
+| 8 | Le salon en carton | Quotidien | 3 | 3 | 2 | |
+| 7 | Le tapis rouge | Paparazzi | 2 | 3 | 2 | |
+| 7 | Le yacht | Paparazzi | 2 | 3 | 2 | |
+| 7 | Le garde du corps | Paparazzi | 2 | 3 | 2 | |
+| 7 | Le défilé | Paparazzi | 3 | 2 | 2 | |
+| 7 | L'éléphant | Animaux | 2 | 3 | 2 | Échelle éléphant / portique à soigner. |
+| 7 | La girafe | Animaux | 2 | 3 | 2 | |
+| 7 | L'ours pêcheur | Animaux | 2 | 3 | 2 | |
+| 7 | Le caméléon | Animaux | 1 | 3 | 3 | **À retravailler** |
+| 7 | Le bocal | Quotidien | 3 | 1 | 3 | **À retravailler** |
+| 7 | Vercingétorix | Histoire | 2 | 3 | 2 | **À retravailler** |
+| 6 | Le concert | Paparazzi | 1 | 3 | 2 | **À retravailler** |
+| 6 | Le podium | Paparazzi | 1 | 3 | 2 | **À retravailler** |
+| 6 | Le match | Paparazzi | 1 | 3 | 2 | **À retravailler** |
+| 6 | Gustave Eiffel | Histoire | 3 | 1 | 2 | **À retravailler** |
+| 6 | Les œufs | Quotidien | 3 | 2 | 1 | **À retravailler** |
+
+Moyennes : Histoire de France 8,0 · Quotidien détourné 7,9 · Animaux 7,9 · Paparazzi 7,0.
+
+### Paires à retravailler
+
+- **Le concert** : stade contre karaoké, le public se dit tout de suite. Piste : garder le stade,
+  et ne changer que l'objet tenu (micro / brosse à cheveux).
+- **Le podium** : retirer la foire agricole ; même stade, seule la coupe devient une citrouille.
+- **Le match** : même défaut (stade contre terrain de village). Garder le stade plein et
+  n'échanger qu'un élément.
+- **Vercingétorix** : le barbecue est déjà joué (paire 17) et le casque ailé rappelle une BD
+  connue. Trouver un autre anachronisme, sans casque ailé.
+- **Gustave Eiffel** : en sépia, le fer et les spaghettis ont la même couleur. Passer en
+  couleurs chaudes, ou choisir une matière plus parlante (allumettes).
+- **Le caméléon** : deux différences à la fois (couleur et support), et la boule à facettes
+  sert déjà dans « Le concert ». N'en garder qu'une.
+- **Les œufs** : un générateur compte mal jusqu'à douze et rate l'inversion. Générer A, puis
+  obtenir B par retouche, ou passer à six alvéoles.
+- **Le bocal** : bonbons ronds et billes se décrivent avec les mêmes mots ; les Experts ne
+  peuvent pas se prouver. Donner aux bonbons un indice dicible (papier transparent torsadé).
+- **Doublon** : un seul grille-pain entre « La keynote » et « Le grille-pain ».
+
+### Méthode de génération
+
+Pour toutes les paires « même personnage » ou « même décor », générer A, puis obtenir B par
+édition d'image (inpainting) à partir de A, plutôt que par deux générations séparées : c'est
+la seule façon de garder le même visage, le même cadrage et la même lumière.
+
+---
+
 ## Récapitulatif
 
 | Thème | Paires | Difficulté moyenne |
