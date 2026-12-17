@@ -9,6 +9,7 @@ import { AI_NOTICE, RULES_SUMMARY, aiBadgeHtml, smallGroupSpeechNote } from './p
 import { ghostFrameLogoHtml } from './logo'
 import { escapeHtml } from './escapeHtml'
 import { PAIRS_THEME, fetchPairs, getImagePairsFromGamesPlayed } from './pairs'
+import { isShopEnabled, fetchShopCatalogue, renderShopCatalogue } from './shop'
 import QRCode from 'qrcode'
 import { MIN_PLAYERS, MAX_PLAYERS } from './game.config'
 import './ghost-frame.css'
@@ -188,6 +189,14 @@ export class GhostFrameGameUI {
           >
             Partager le jeu
           </button>
+          ${isShopEnabled() ? `
+          <button
+            id="show-shop-btn"
+            type="button"
+            class="w-full border-2 border-[#B9D4EF] bg-[#D8E8F7]/95 hover:bg-[#c9def2] text-[#12283F] font-semibold py-3.5 px-6 rounded-xl text-base transition-all backdrop-blur-sm shadow-sm"
+          >
+            Boutique
+          </button>` : ''}
         </div>
         <p data-ai-notice class="mt-6 text-[11px] leading-snug text-center text-blue-950/80 bg-white/70 backdrop-blur-sm rounded-lg px-3 py-2">
           ${AI_NOTICE}
@@ -828,6 +837,9 @@ export class GhostFrameGameUI {
     shareBtn?.addEventListener('click', () => {
       this.showShareModal()
     })
+    screen.querySelector('#show-shop-btn')?.addEventListener('click', () => {
+      this.showShopModal()
+    })
   }
 
   private attachRulesEventListeners(screen: HTMLElement): void {
@@ -850,6 +862,46 @@ export class GhostFrameGameUI {
         this.showExtendedRulesModal()
       })
     }
+  }
+
+  /** Pack shop (behind VITE_SHOP_ENABLED). Read-only for now: buying opens in a later step. */
+  private showShopModal(): void {
+    const modal = document.createElement('div')
+    modal.className = 'fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-50 p-4'
+    modal.setAttribute('role', 'dialog')
+    modal.setAttribute('aria-label', 'Boutique')
+    modal.innerHTML = `
+      <div class="bg-gradient-to-br from-beige-200 to-beige-300 rounded-2xl shadow-2xl border-2 border-beige-400 max-w-sm w-full max-h-[85vh] flex flex-col p-5">
+        <div class="flex items-center justify-between mb-3 flex-shrink-0">
+          <h2 class="text-lg font-bold text-beige-900">Boutique</h2>
+          <button id="close-shop-btn" type="button" class="text-beige-700 hover:text-beige-900 text-2xl leading-none w-8 h-8 flex items-center justify-center" aria-label="Fermer">×</button>
+        </div>
+        <p class="text-beige-700 text-xs mb-3 flex-shrink-0">Des packs de paires en plus des paires gratuites. Le jeu reste complet sans achat.</p>
+        <div id="shop-content" class="overflow-y-auto min-h-0" aria-live="polite">
+          <p class="text-beige-700 text-sm text-center py-6">Chargement…</p>
+        </div>
+      </div>
+    `
+
+    let releaseSwipe = () => {}
+    const closeModal = () => {
+      releaseSwipe()
+      modal.remove()
+    }
+    releaseSwipe = this.trackSwipeBack(() => {
+      closeModal()
+      return true
+    })
+    modal.querySelector('#close-shop-btn')?.addEventListener('click', closeModal)
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal()
+    })
+
+    document.body.appendChild(modal)
+    void fetchShopCatalogue().then((catalogue) => {
+      const content = modal.querySelector('#shop-content')
+      if (content) content.innerHTML = renderShopCatalogue(catalogue)
+    })
   }
 
   private showShareModal(): void {
