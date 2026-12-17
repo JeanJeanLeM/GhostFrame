@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Creates or updates the Better Auth tables (user, session, account, verification) in Postgres.
+ * Creates or updates the Better Auth tables (user, session, account, verification) and the pack_vote table.
  * Additive only: Better Auth adds missing tables and columns, it never drops anything.
  *
  * Runs at the end of `npm run build` on Vercel (VERCEL_ENV set) when DATABASE_URL_UNPOOLED is present,
@@ -12,6 +12,17 @@
  */
 import { Pool } from 'pg'
 import { getMigrations } from 'better-auth/db/migration'
+
+// Keep identical to VOTE_TABLE_SQL in api/_lib/votes.ts (checked by a test).
+const VOTE_TABLE_SQL = `
+create table if not exists pack_vote (
+  user_id     text not null,
+  pack_id     text not null,
+  created_at  timestamptz not null default now(),
+  primary key (user_id, pack_id)
+);
+create index if not exists pack_vote_pack_idx on pack_vote (pack_id);
+`
 
 const force = process.argv.includes('--force')
 const url = process.env.DATABASE_URL_UNPOOLED
@@ -35,6 +46,8 @@ try {
     await runMigrations()
     console.log('[migrate-auth] migration appliquée')
   }
+  await pool.query(VOTE_TABLE_SQL)
+  console.log('[migrate-auth] table pack_vote prête')
 } catch (e) {
   console.error(`[migrate-auth] ÉCHEC, build poursuivi sans migration : ${e instanceof Error ? e.message : e}`)
 } finally {
