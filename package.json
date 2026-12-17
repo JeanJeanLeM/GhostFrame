@@ -6,7 +6,7 @@
   "description": "Jeu de déduction et de bluff sur un seul téléphone : Experts, Novices et Fantôme, qui a la bonne photo ?",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc && tsc -p tsconfig.api.json && vite build",
     "preview": "vite preview",
     "test": "vitest",
     "test:ui": "vitest --ui"
