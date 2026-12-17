@@ -1,15 +1,20 @@
 import { describe, it, expect, vi } from 'vitest'
-import { isShopEnabled, fetchShopCatalogue, formatPrice, renderShopCatalogue, type ShopPack } from '../../../games/ghost-frame/shop'
+import {
+  isShopEnabled, fetchShop, sendVote, filterPacks, formatPrice, renderShopFilters, renderShopPacks,
+  DEFAULT_FILTERS, type ShopData, type ShopPack,
+} from '../../../games/ghost-frame/shop'
 
-const pack: ShopPack = {
-  id: 'tapis-rouge',
-  title: 'Tapis rouge',
-  description: 'Quinze paires sur le tapis rouge.',
-  price: '4.99',
-  currency: 'EUR',
-  pairCount: 15,
-  cover: { url: 'https://cdn.shopify.com/cover.webp', alt: 'Couverture' },
-}
+const pack = (over: Partial<ShopPack> = {}): ShopPack => ({
+  id: 'paparazzi', title: 'Paparazzi', pitch: 'Des stars inventées.', example: 'Une star sur le tapis rouge.',
+  pairCount: 15, price: 4.99, styles: ['photo'], humours: ['incongru'], status: 'soon',
+  visual: { emoji: '📸', from: '#111111', to: '#b91c1c' }, votes: 3, voted: false, ...over,
+})
+
+const data = (packs: ShopPack[] = [pack()], over: Partial<ShopData> = {}): ShopData => ({
+  styles: { photo: 'Photo réaliste', peinture: 'Peinture' },
+  humours: { incongru: 'Situation incongrue', histoire: 'Histoire de France' },
+  packs, signedIn: true, votesAvailable: true, ...over,
+})
 
 describe('isShopEnabled', () => {
   it('is on only when VITE_SHOP_ENABLED is "1"', () => {
@@ -17,62 +22,88 @@ describe('isShopEnabled', () => {
     expect(isShopEnabled({ VITE_SHOP_ENABLED: 'true' })).toBe(false)
     expect(isShopEnabled({})).toBe(false)
   })
+})
 
-  it('is off in the default test build', () => {
-    expect(isShopEnabled()).toBe(false)
+describe('filterPacks', () => {
+  const packs = [
+    pack({ id: 'a', title: 'Animaux', votes: 1, styles: ['photo'], humours: ['incongru'] }),
+    pack({ id: 'h', title: 'Histoire', votes: 9, styles: ['peinture'], humours: ['histoire'] }),
+    pack({ id: 'z', title: 'Zoo', votes: 1, styles: ['photo', 'peinture'], humours: ['histoire', 'incongru'] }),
+  ]
+
+  it('sorts by votes (ties by title) or alphabetically', () => {
+    expect(filterPacks(packs, DEFAULT_FILTERS).map((p) => p.id)).toEqual(['h', 'a', 'z'])
+    expect(filterPacks(packs, { ...DEFAULT_FILTERS, sort: 'title' }).map((p) => p.id)).toEqual(['a', 'h', 'z'])
+  })
+
+  it('combines the style and humour filters', () => {
+    expect(filterPacks(packs, { ...DEFAULT_FILTERS, style: 'peinture' }).map((p) => p.id)).toEqual(['h', 'z'])
+    expect(filterPacks(packs, { ...DEFAULT_FILTERS, style: 'photo', humour: 'histoire' }).map((p) => p.id)).toEqual(['z'])
+    expect(filterPacks(packs, { ...DEFAULT_FILTERS, humour: 'politique' })).toEqual([])
   })
 })
 
-describe('formatPrice', () => {
-  it('formats euros the French way', () => {
-    expect(formatPrice('4.99', 'EUR').replace(/\s/g, ' ')).toBe('4,99 €')
-  })
-
-  it('falls back to raw values', () => {
-    expect(formatPrice('abc', 'EUR')).toBe('abc EUR')
-    expect(formatPrice('4.99', 'NOPE')).toBe('4.99 NOPE')
-  })
-})
-
-describe('fetchShopCatalogue', () => {
-  it('returns the packs from /api/packs', async () => {
-    const f = vi.fn(async () => new Response(JSON.stringify({ packs: [pack] }))) as unknown as typeof fetch
-    expect(await fetchShopCatalogue(f)).toEqual({ ok: true, packs: [pack] })
-    expect((f as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0]).toBe('/api/packs')
-  })
-
-  it('never throws: HTTP errors, bad bodies and network errors give ok: false', async () => {
-    expect(await fetchShopCatalogue((async () => new Response('', { status: 502 })) as typeof fetch)).toEqual({ ok: false })
-    expect(await fetchShopCatalogue((async () => new Response('<html>')) as typeof fetch)).toEqual({ ok: false })
-    expect(await fetchShopCatalogue((async () => { throw new TypeError('offline') }) as typeof fetch)).toEqual({ ok: false })
-  })
-})
-
-describe('renderShopCatalogue', () => {
-  it('lists packs with price, pair count and a disabled buy button', () => {
+describe('shop rendering', () => {
+  it('renders one card per pack with votes, tags, price and a Bientôt badge', () => {
     const el = document.createElement('div')
-    el.innerHTML = renderShopCatalogue({ ok: true, packs: [pack] })
-    const item = el.querySelector('[data-shop-pack="tapis-rouge"]')!
-    expect(item.textContent).toContain('Tapis rouge')
-    expect(item.textContent).toContain('15 paires')
-    expect(item.querySelector('[data-shop-price]')!.textContent!.replace(/\s/g, ' ')).toBe('4,99 €')
-    expect(item.querySelector('button')!.hasAttribute('disabled')).toBe(true)
-    expect(item.querySelector('img')!.getAttribute('src')).toBe(pack.cover!.url)
+    el.innerHTML = renderShopPacks(data(), DEFAULT_FILTERS)
+    const card = el.querySelector('[data-shop-pack="paparazzi"]')!
+    expect(card.textContent).toContain('Paparazzi')
+    expect(card.textContent).toContain('Bientôt')
+    expect(card.textContent).toContain('Photo réaliste')
+    expect(card.textContent).toContain('Situation incongrue')
+    expect(card.textContent!.replace(/\s/g, ' ')).toContain('15 paires · 4,99 €')
+    expect(card.querySelector('[data-shop-votes]')!.textContent).toBe('3')
+    expect(card.querySelector('[data-shop-vote]')!.getAttribute('aria-pressed')).toBe('false')
   })
 
-  it('escapes text and refuses non-https covers', () => {
+  it('marks my vote and disables voting when votes are unavailable', () => {
     const el = document.createElement('div')
-    el.innerHTML = renderShopCatalogue({
-      ok: true,
-      packs: [{ ...pack, title: '<img src=x onerror=alert(1)>', cover: { url: 'javascript:alert(1)', alt: null } }],
-    })
+    el.innerHTML = renderShopPacks(data([pack({ voted: true })], { votesAvailable: false }), DEFAULT_FILTERS)
+    const button = el.querySelector('[data-shop-vote]')!
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+    expect(button.hasAttribute('disabled')).toBe(true)
+  })
+
+  it('shows the filter chips with the active one pressed, and an empty state', () => {
+    const el = document.createElement('div')
+    el.innerHTML = renderShopFilters(data(), { ...DEFAULT_FILTERS, style: 'peinture' })
+    expect(el.querySelector('[data-shop-filter="style"][data-value="peinture"]')!.getAttribute('aria-pressed')).toBe('true')
+    expect(el.querySelector('[data-shop-filter="style"][data-value=""]')!.getAttribute('aria-pressed')).toBe('false')
+    expect(renderShopPacks(data(), { ...DEFAULT_FILTERS, style: 'peinture' })).toContain('data-shop-empty')
+  })
+
+  it('escapes text and ignores unsafe colours and preview URLs', () => {
+    const el = document.createElement('div')
+    el.innerHTML = renderShopPacks(
+      data([pack({ title: '<img src=x onerror=alert(1)>', visual: { emoji: '📸', from: 'red;background:url(x)', to: '#fff' }, previewImage: 'javascript:alert(1)' })]),
+      DEFAULT_FILTERS
+    )
     expect(el.querySelector('img')).toBeNull()
     expect(el.textContent).toContain('<img src=x onerror=alert(1)>')
+    expect(el.innerHTML).not.toContain('url(x)')
   })
 
-  it('shows an empty state and an error state', () => {
-    expect(renderShopCatalogue({ ok: true, packs: [] })).toContain('data-shop-empty')
-    expect(renderShopCatalogue({ ok: false })).toContain('data-shop-error')
+  it('formats prices in euros', () => {
+    expect(formatPrice(4.99).replace(/\s/g, ' ')).toBe('4,99 €')
+  })
+})
+
+describe('shop network', () => {
+  it('loads the shop and never throws', async () => {
+    const ok = (async () => new Response(JSON.stringify(data()))) as typeof fetch
+    const loaded = await fetchShop(ok)
+    expect('data' in loaded && loaded.data.packs[0].id).toBe('paparazzi')
+    expect(await fetchShop((async () => new Response('', { status: 500 })) as typeof fetch)).toEqual({ ok: false })
+    expect(await fetchShop((async () => { throw new Error('offline') }) as typeof fetch)).toEqual({ ok: false })
+  })
+
+  it('sends a vote and maps 401 to signed-out', async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify({ voted: true, votes: 4 })))
+    expect(await sendVote('paparazzi', true, f as unknown as typeof fetch)).toEqual({ ok: true, voted: true, votes: 4 })
+    expect(JSON.parse((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toEqual({ packId: 'paparazzi', vote: true })
+    expect(await sendVote('paparazzi', true, (async () => new Response('', { status: 401 })) as typeof fetch)).toEqual({ ok: false, reason: 'signed-out' })
+    expect(await sendVote('paparazzi', true, (async () => { throw new Error('x') }) as typeof fetch)).toEqual({ ok: false, reason: 'error' })
   })
 })
 

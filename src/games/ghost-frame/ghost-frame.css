@@ -497,3 +497,12 @@
   30% { opacity: 0; }
   100% { opacity: 0; }
 }
+
+/* Scrollable areas without a visible scrollbar (touch: swipe still scrolls). */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

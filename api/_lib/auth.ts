@@ -4,7 +4,7 @@
  */
 import { betterAuth } from 'better-auth'
 import { magicLink } from 'better-auth/plugins/magic-link'
-import { Pool } from 'pg'
+import { getPool } from './db.js'
 
 /** Hosts allowed to build magic links: production and this project's previews only. */
 export const ALLOWED_HOSTS = [
@@ -44,16 +44,6 @@ export async function sendMagicLinkEmail(email: MagicLinkEmail, env: Env = proce
     body: JSON.stringify(magicLinkEmail(email, env)),
   })
   if (!res.ok) throw new Error(`Resend a répondu ${res.status}`)
-}
-
-let pool: Pool | undefined
-function getPool(env: Env): Pool {
-  if (!pool) {
-    const connectionString = env.DATABASE_URL
-    if (!connectionString) throw new Error('DATABASE_URL manquant')
-    pool = new Pool({ connectionString, max: 3 })
-  }
-  return pool
 }
 
 function createAuth(env: Env = process.env) {

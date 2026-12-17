@@ -9,7 +9,7 @@ import { AI_NOTICE, RULES_SUMMARY, aiBadgeHtml, smallGroupSpeechNote } from './p
 import { ghostFrameLogoHtml } from './logo'
 import { escapeHtml } from './escapeHtml'
 import { PAIRS_THEME, fetchPairs, getImagePairsFromGamesPlayed } from './pairs'
-import { isShopEnabled, fetchShopCatalogue, renderShopCatalogue, fetchShopAccount, renderShopAccount, requestMagicLink, signOut } from './shop'
+import { isShopEnabled, fetchShop, sendVote, renderShopFilters, renderShopPacks, renderShopError, DEFAULT_FILTERS, fetchShopAccount, renderShopAccount, requestMagicLink, signOut, type ShopData, type ShopFilters } from './shop'
 import QRCode from 'qrcode'
 import { MIN_PLAYERS, MAX_PLAYERS } from './game.config'
 import './ghost-frame.css'
@@ -879,21 +879,21 @@ export class GhostFrameGameUI {
     this.showShopModal(failed ? 'link-error' : '')
   }
 
-  /** Pack shop (behind VITE_SHOP_ENABLED). Read-only for now: buying opens in a later step. */
+  /** Pack shop (behind VITE_SHOP_ENABLED): explore upcoming packs, filter by style and humour, vote. No payment yet. */
   private showShopModal(initialNotice: '' | 'link-error' = ''): void {
     const modal = document.createElement('div')
     modal.className = 'fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-50 p-4'
     modal.setAttribute('role', 'dialog')
     modal.setAttribute('aria-label', 'Boutique')
     modal.innerHTML = `
-      <div class="bg-gradient-to-br from-beige-200 to-beige-300 rounded-2xl shadow-2xl border-2 border-beige-400 max-w-sm w-full max-h-[85vh] flex flex-col p-5">
+      <div class="bg-gradient-to-br from-beige-200 to-beige-300 rounded-2xl shadow-2xl border-2 border-beige-400 max-w-md w-full max-h-[90vh] flex flex-col p-4">
         <div class="flex items-center justify-between mb-3 flex-shrink-0">
           <h2 class="text-lg font-bold text-beige-900">Boutique</h2>
           <button id="close-shop-btn" type="button" class="text-beige-700 hover:text-beige-900 text-2xl leading-none w-8 h-8 flex items-center justify-center" aria-label="Fermer">×</button>
         </div>
-        <p class="text-beige-700 text-xs mb-3 flex-shrink-0">Des packs de paires en plus des paires gratuites. Le jeu reste complet sans achat.</p>
+        <p class="text-beige-700 text-xs mb-3 flex-shrink-0">Des packs de paires en préparation. Votez pour ceux que vous voulez voir en premier : les plus demandés seront produits d’abord. Le jeu reste complet sans achat.</p>
         <div id="shop-account" class="mb-3 flex-shrink-0"></div>
-        <div id="shop-content" class="overflow-y-auto min-h-0" aria-live="polite">
+        <div id="shop-content" class="overflow-y-auto overscroll-contain no-scrollbar min-h-0">
           <p class="text-beige-700 text-sm text-center py-6">Chargement…</p>
         </div>
       </div>
@@ -914,7 +914,7 @@ export class GhostFrameGameUI {
     })
 
     const accountBox = modal.querySelector('#shop-account') as HTMLElement
-    const showAccount = async (notice: '' | 'sent' | 'invalid' | 'error' | 'link-error' = '') => {
+    const showAccount = async (notice: '' | 'sent' | 'invalid' | 'error' | 'link-error' | 'vote-needs-account' = '') => {
       const account = await fetchShopAccount()
       accountBox.innerHTML = renderShopAccount(account, notice)
       accountBox.querySelector('#shop-sign-out')?.addEventListener('click', async () => {
@@ -935,9 +935,54 @@ export class GhostFrameGameUI {
     void showAccount(initialNotice)
 
     document.body.appendChild(modal)
-    void fetchShopCatalogue().then((catalogue) => {
-      const content = modal.querySelector('#shop-content')
-      if (content) content.innerHTML = renderShopCatalogue(catalogue)
+
+    const content = modal.querySelector('#shop-content') as HTMLElement
+    let data: ShopData | null = null
+    let filters: ShopFilters = { ...DEFAULT_FILTERS }
+    const renderShop = () => {
+      if (!data) return
+      const scroll = content.scrollTop
+      content.innerHTML = `${renderShopFilters(data, filters)}<div aria-live="polite">${renderShopPacks(data, filters)}</div>`
+      content.scrollTop = scroll
+      content.querySelectorAll<HTMLButtonElement>('[data-shop-filter]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const value = b.dataset.value || null
+          if (b.dataset.shopFilter === 'style') filters = { ...filters, style: value }
+          else if (b.dataset.shopFilter === 'humour') filters = { ...filters, humour: value }
+          else filters = { ...filters, sort: value === 'title' ? 'title' : 'votes' }
+          renderShop()
+        })
+      })
+      content.querySelectorAll<HTMLButtonElement>('[data-shop-vote]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          const pack = data?.packs.find((p) => p.id === b.dataset.shopVote)
+          if (!pack || !data) return
+          if (!data.signedIn) {
+            void showAccount('vote-needs-account')
+            accountBox.scrollIntoView({ block: 'nearest' })
+            ;(accountBox.querySelector('#shop-email') as HTMLInputElement | null)?.focus()
+            return
+          }
+          b.disabled = true
+          const result = await sendVote(pack.id, !pack.voted)
+          if ('votes' in result) {
+            pack.voted = result.voted
+            pack.votes = result.votes
+          } else if (result.reason === 'signed-out') {
+            data.signedIn = false
+            void showAccount('vote-needs-account')
+          }
+          renderShop()
+        })
+      })
+    }
+    void fetchShop().then((loaded) => {
+      if ('data' in loaded) {
+        data = loaded.data
+        renderShop()
+      } else {
+        content.innerHTML = renderShopError()
+      }
     })
   }
 
