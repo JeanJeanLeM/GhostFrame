@@ -6,6 +6,9 @@
  * Runs at the end of `npm run build` on Vercel (VERCEL_ENV set) when DATABASE_URL_UNPOOLED is present,
  * and does nothing elsewhere. Run by hand with: DATABASE_URL_UNPOOLED=... node scripts/migrate-auth.mjs --force
  * Note: Preview and Production share the same Neon database today.
+ *
+ * A failure never fails the build: the free game must stay deployable even if Neon is down.
+ * The error is logged, and the account routes answer 503 until the next successful migration.
  */
 import { Pool } from 'pg'
 import { getMigrations } from 'better-auth/db/migration'
@@ -21,7 +24,7 @@ if (!url) {
   process.exit(0)
 }
 
-const pool = new Pool({ connectionString: url, max: 1 })
+const pool = new Pool({ connectionString: url, max: 1, connectionTimeoutMillis: 10_000 })
 try {
   const { toBeCreated, toBeAdded, runMigrations } = await getMigrations({ database: pool })
   const changes = toBeCreated.length + toBeAdded.length
@@ -32,6 +35,8 @@ try {
     await runMigrations()
     console.log('[migrate-auth] migration appliquée')
   }
+} catch (e) {
+  console.error(`[migrate-auth] ÉCHEC, build poursuivi sans migration : ${e instanceof Error ? e.message : e}`)
 } finally {
-  await pool.end()
+  await pool.end().catch(() => {})
 }
