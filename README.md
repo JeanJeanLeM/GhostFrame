@@ -72,6 +72,20 @@ L'ordre du manifeste est l'ordre de jeu : le champ « parties déjà jouées » 
 La partie en cours est sauvegardée dans `localStorage` (`ghostframe-live-game`) pour survivre à un
 rechargement. Le compteur de parties jouées est dans `ghostframe-games-played`. Pas de compte, pas de serveur.
 
+## Boutique (en préparation)
+
+La boutique de packs payants est masquée tant que `VITE_SHOP_ENABLED` ne vaut pas `1` (défini sur Vercel en Preview uniquement).
+Plan complet : `docs/boutique/PLAN.md`. Les fonctions serveur sont dans `api/` (Vercel Functions).
+
+| Variable | Rôle |
+| --- | --- |
+| `SHOPIFY_STORE_DOMAIN` | Boutique Shopify « Ghost frame » (`ghost-frame.myshopify.com`) |
+| `SHOPIFY_STOREFRONT_ACCESS_TOKEN` | Jeton public du canal Headless « Ghost Frame Headless » (secret Vercel) |
+| `VITE_SHOP_ENABLED` | `1` pour afficher le bouton Boutique |
+
+Les packs sont les produits de la collection Shopify `ghostframe-packs`, avec les métachamps `ghostframe.pack_id`
+et `ghostframe.pair_count`, publiés sur le canal Headless.
+
 ## Licence
 
 MIT, voir [LICENSE](LICENSE).
