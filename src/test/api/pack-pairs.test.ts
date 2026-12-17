@@ -100,11 +100,6 @@ describe('GET /api/packs/:id/pairs', () => {
     expect(res.status).toBe(503)
   })
 
-  it('refuses a signed-in player while purchases do not exist (default deps)', async () => {
-    const { defaultDeps } = await import('../../../api/packs/[id]/pairs.js')
-    expect(await defaultDeps.hasPurchased('user-1', 'pack-test')).toBe(false)
-  })
-
   it('answers 403 for a pack the player has not bought, without reading Blob', async () => {
     const store = fakeStore()
     const hasPurchased = vi.fn(async () => false)

@@ -9,7 +9,7 @@ import { AI_NOTICE, RULES_SUMMARY, aiBadgeHtml, smallGroupSpeechNote } from './p
 import { ghostFrameLogoHtml } from './logo'
 import { escapeHtml } from './escapeHtml'
 import { PAIRS_THEME, fetchPairs, getImagePairsFromGamesPlayed } from './pairs'
-import { isShopEnabled, fetchShopCatalogue, renderShopCatalogue, fetchShopAccount, renderShopAccount, requestMagicLink, signOut } from './shop'
+import { isShopEnabled, fetchShopCatalogue, renderShopCatalogue, fetchShopAccount, renderShopAccount, requestMagicLink, signOut, fetchOwnedPacks, startCheckout, type ShopCatalogue } from './shop'
 import QRCode from 'qrcode'
 import { MIN_PLAYERS, MAX_PLAYERS } from './game.config'
 import './ghost-frame.css'
@@ -914,8 +914,34 @@ export class GhostFrameGameUI {
     })
 
     const accountBox = modal.querySelector('#shop-account') as HTMLElement
+    const content = modal.querySelector('#shop-content') as HTMLElement
+    let catalogue: ShopCatalogue | null = null
+    let view = { signedIn: false, owned: new Set<string>() }
+    const renderCatalogue = () => {
+      if (!catalogue) return
+      content.innerHTML = renderShopCatalogue(catalogue, view)
+      content.querySelectorAll<HTMLButtonElement>('[data-shop-buy]').forEach((button) => {
+        button.addEventListener('click', async () => {
+          button.disabled = true
+          button.textContent = '…'
+          const result = await startCheckout(button.dataset.shopBuy ?? '')
+          if ('url' in result) {
+            window.location.assign(result.url)
+            return
+          }
+          if (result.reason === 'owned') view.owned.add(button.dataset.shopBuy ?? '')
+          if (result.reason === 'signed-out') view.signedIn = false
+          renderCatalogue()
+          if (result.reason === 'error') {
+            content.insertAdjacentHTML('afterbegin', '<p data-shop-buy-error class="text-xs text-red-800 mb-2">Paiement indisponible pour le moment. Réessayez plus tard.</p>')
+          }
+        })
+      })
+    }
     const showAccount = async (notice: '' | 'sent' | 'invalid' | 'error' | 'link-error' = '') => {
       const account = await fetchShopAccount()
+      view = { signedIn: account.signedIn, owned: account.signedIn ? await fetchOwnedPacks() : new Set() }
+      renderCatalogue()
       accountBox.innerHTML = renderShopAccount(account, notice)
       accountBox.querySelector('#shop-sign-out')?.addEventListener('click', async () => {
         await signOut()
@@ -935,9 +961,9 @@ export class GhostFrameGameUI {
     void showAccount(initialNotice)
 
     document.body.appendChild(modal)
-    void fetchShopCatalogue().then((catalogue) => {
-      const content = modal.querySelector('#shop-content')
-      if (content) content.innerHTML = renderShopCatalogue(catalogue)
+    void fetchShopCatalogue().then((loaded) => {
+      catalogue = loaded
+      renderCatalogue()
     })
   }
 

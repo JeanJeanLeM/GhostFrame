@@ -1,23 +1,25 @@
 import { loadSignedPack, PACK_ID_PATTERN, blobPackStore, type PackStore } from '../../_lib/packStore.js'
 import { getUserId } from '../../_lib/auth.js'
+import { getPool } from '../../_lib/db.js'
+import { hasPurchased } from '../../_lib/purchases.js'
 
 /**
  * GET /api/packs/:id/pairs: the pairs of a pack the player owns, with image URLs valid about 1 h.
  *
  * Order of checks: method, pack id, session (401), purchase (403), content (404).
- * Purchases do not exist yet, so a signed-in player gets 403 for now.
+ * Purchases are recorded by the verified Shopify webhook (api/webhooks/shopify.ts).
  */
 export interface PairsDeps {
   /** Signed-in player id (Better Auth session cookie), or null. */
   getUserId(request: Request): Promise<string | null>
-  /** Whether this player has a paid, non-refunded purchase of the pack. Wired to Postgres in the purchase step. */
+  /** Whether this player has a paid, non-refunded purchase of the pack. */
   hasPurchased(userId: string, packId: string): Promise<boolean>
   store: PackStore
 }
 
 export const defaultDeps: PairsDeps = {
   getUserId,
-  hasPurchased: async () => false,
+  hasPurchased: (userId, packId) => hasPurchased(getPool(), userId, packId),
   store: blobPackStore,
 }
 
