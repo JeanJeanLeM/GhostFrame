@@ -182,6 +182,18 @@ Un environnement cloud personnel « GhostFrame » (accès réseau à `vercel.com
 - **Partage de compte.** Un compte peut être utilisé sur plusieurs téléphones : c'est voulu
   (soirée chez un ami), on n'ajoute pas de limite d'appareils au lancement.
 
+## Décisions du 17/12/2026 (après-midi)
+
+- **Vitrine avant paiement.** Shopify est mis de côté pour l'instant (PR #23 en pause, non fusionnée).
+  La boutique devient une vitrine de packs « Bientôt » : un aperçu par pack (visuel neutre en attendant
+  les images), filtres par **style** (Photo réaliste, Peinture, Illustration / BD, Rétro / vintage) et par
+  **humour** (Politique française, Histoire de France, Situation incongrue, Texture modifiée), et un
+  **vote par compte** pour classer les packs à produire en premier. PR #24, empilée sur la #21.
+- **Politique française** : personnages inventés uniquement (le président, la ministre…), jamais de
+  personnalité réelle, conformément à `droit-image-personnalites.md`.
+- **Pas de crédits** : redemandé puis écarté le 17/12/2026. La vente se fera pack par pack, en euros
+  (4,99 € pour 15 paires). Le moyen de paiement reste à rechoisir quand la vente reviendra.
+
 ## Questions ouvertes
 
 1. ~~Shopify ou Stripe Checkout ?~~ **Shopify** (décidé le 16/12/2026).
