@@ -186,9 +186,30 @@ une fois le domaine d'envoi vérifié.
 ## Questions ouvertes
 
 1. ~~Shopify ou Stripe Checkout ?~~ **Shopify** (décidé le 16/12/2026).
-2. Prix d'un pack (2,99 € ? 4,99 €) et nombre de paires par pack ?
-3. Un pack « tout inclus » ou un abonnement ?
-4. Qui produit les images des packs, et avec quels droits ?
-5. Une app mobile est-elle prévue ? (Les stores imposent leurs achats intégrés pour du contenu
-   numérique ; ce plan vise le site web.)
+2. Prix d'un pack et nombre de paires : **en attente**. Répartition calculée le 17/12/2026
+   (TVA française 20 %, Shopify Payments plan Basic 1,5 % + 0,25 € par paiement par carte
+   européenne standard, d'après des sources tierces à confirmer sur la page tarifs de Shopify) :
+
+   | Prix TTC | TVA (20 %) | Frais Shopify Payments | Reste pour vous | Part des frais |
+   | --- | --- | --- | --- | --- |
+   | 1,99 € | 0,33 € | 0,28 € | **1,38 €** | 14 % |
+   | 2,99 € | 0,50 € | 0,29 € | **2,20 €** | 10 % |
+   | 4,99 € | 0,83 € | 0,32 € | **3,83 €** | 7 % |
+
+   À cela s'ajoute l'abonnement Shopify (Basic : environ 36 €/mois sans engagement, 27 €/mois
+   à l'année), indépendant du nombre de ventes : il faut environ 16 ventes à 2,99 € par mois
+   pour le couvrir. Avec une carte hors UE ou Amex (2,7 % + 0,25 €), le reste baisse de 2 à 6
+   centimes. La TVA est celle du pays de l'acheteur (20 % en France, 21 % en Belgique) ; le
+   reste est avant impôt sur le revenu ou sur les sociétés.
+3. ~~Un pack « tout inclus » ou un abonnement ?~~ **Packs à l'unité** au lancement (décidé le 17/12/2026).
+4. Images : **IA** (décidé le 17/12/2026). Pour les personnes réelles, la position de
+   l'utilisateur est : personnalités réelles en caricature, en évitant les scènes qui leur
+   nuisent (exemple jugé risqué : Nicolas Sarkozy avec de la farine sur le nez).
+   **Désaccord avec la note `droit-image-personnalites.md`**, qui conclut que la caricature
+   ne couvre pas l'exploitation commerciale de la ressemblance (Cass. 1re civ., 13 janv. 1998,
+   n° 95-13.694 : vente d'épinglettes caricaturales). **Point bloquant avant l'étape 7** :
+   aucun pack payant avec une personne réelle n'est mis en vente sans l'avis écrit d'un avocat.
+   Les étapes 3 à 6 n'en dépendent pas, et le pack de test ne montre aucune personne réelle.
+5. ~~Une app mobile est-elle prévue ?~~ **Web seulement** (décidé le 17/12/2026).
 6. Que faire de la PR #10 : la fermer, ou en garder l'écran comme base visuelle de l'étape 3 ?
+7. Better Auth dans `api/` (décision actuelle) ou Neon Auth ?
