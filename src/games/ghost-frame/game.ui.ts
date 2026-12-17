@@ -9,7 +9,7 @@ import { AI_NOTICE, RULES_SUMMARY, aiBadgeHtml, smallGroupSpeechNote } from './p
 import { ghostFrameLogoHtml } from './logo'
 import { escapeHtml } from './escapeHtml'
 import { PAIRS_THEME, fetchPairs, getImagePairsFromGamesPlayed } from './pairs'
-import { isShopEnabled, fetchShopCatalogue, renderShopCatalogue } from './shop'
+import { isShopEnabled, fetchShopCatalogue, renderShopCatalogue, fetchShopAccount, renderShopAccount, requestMagicLink, signOut } from './shop'
 import QRCode from 'qrcode'
 import { MIN_PLAYERS, MAX_PLAYERS } from './game.config'
 import './ghost-frame.css'
@@ -840,6 +840,7 @@ export class GhostFrameGameUI {
     screen.querySelector('#show-shop-btn')?.addEventListener('click', () => {
       this.showShopModal()
     })
+    this.openShopFromMagicLink()
   }
 
   private attachRulesEventListeners(screen: HTMLElement): void {
@@ -864,8 +865,22 @@ export class GhostFrameGameUI {
     }
   }
 
+  /** Back from a magic link (?boutique=1): reopen the shop once and clean the address bar. */
+  private openShopFromMagicLink(): void {
+    if (!isShopEnabled()) return
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('boutique') !== '1') return
+    const failed = params.get('connexion') === 'erreur' || params.has('error')
+    params.delete('boutique')
+    params.delete('connexion')
+    params.delete('error')
+    const query = params.toString()
+    window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`)
+    this.showShopModal(failed ? 'link-error' : '')
+  }
+
   /** Pack shop (behind VITE_SHOP_ENABLED). Read-only for now: buying opens in a later step. */
-  private showShopModal(): void {
+  private showShopModal(initialNotice: '' | 'link-error' = ''): void {
     const modal = document.createElement('div')
     modal.className = 'fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-50 p-4'
     modal.setAttribute('role', 'dialog')
@@ -877,6 +892,7 @@ export class GhostFrameGameUI {
           <button id="close-shop-btn" type="button" class="text-beige-700 hover:text-beige-900 text-2xl leading-none w-8 h-8 flex items-center justify-center" aria-label="Fermer">×</button>
         </div>
         <p class="text-beige-700 text-xs mb-3 flex-shrink-0">Des packs de paires en plus des paires gratuites. Le jeu reste complet sans achat.</p>
+        <div id="shop-account" class="mb-3 flex-shrink-0"></div>
         <div id="shop-content" class="overflow-y-auto min-h-0" aria-live="polite">
           <p class="text-beige-700 text-sm text-center py-6">Chargement…</p>
         </div>
@@ -896,6 +912,27 @@ export class GhostFrameGameUI {
     modal.addEventListener('click', (e) => {
       if (e.target === modal) closeModal()
     })
+
+    const accountBox = modal.querySelector('#shop-account') as HTMLElement
+    const showAccount = async (notice: '' | 'sent' | 'invalid' | 'error' | 'link-error' = '') => {
+      const account = await fetchShopAccount()
+      accountBox.innerHTML = renderShopAccount(account, notice)
+      accountBox.querySelector('#shop-sign-out')?.addEventListener('click', async () => {
+        await signOut()
+        void showAccount()
+      })
+      const form = accountBox.querySelector('#shop-sign-in') as HTMLFormElement | null
+      form?.addEventListener('submit', async (e) => {
+        e.preventDefault()
+        const button = form.querySelector('button[type="submit"]') as HTMLButtonElement
+        button.disabled = true
+        const email = (form.querySelector('#shop-email') as HTMLInputElement).value
+        const result = await requestMagicLink(email)
+        accountBox.innerHTML = renderShopAccount({ signedIn: false }, result)
+        if (result !== 'sent') void showAccount(result)
+      })
+    }
+    void showAccount(initialNotice)
 
     document.body.appendChild(modal)
     void fetchShopCatalogue().then((catalogue) => {

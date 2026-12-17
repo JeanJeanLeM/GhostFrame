@@ -80,3 +80,74 @@ export function renderShopCatalogue(catalogue: ShopCatalogue): string {
     .join('')
   return `<ul class="flex flex-col gap-3">${items}</ul>`
 }
+
+// --- Player account (Better Auth, magic link) ---
+
+export type ShopAccount = { signedIn: true; email: string } | { signedIn: false }
+
+/** Current session from /api/auth/get-session. Errors count as signed out. */
+export async function fetchShopAccount(fetchImpl: typeof fetch = fetch): Promise<ShopAccount> {
+  try {
+    const res = await fetchImpl('/api/auth/get-session', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+    if (!res.ok) return { signedIn: false }
+    const body = (await res.json()) as { user?: { email?: unknown } } | null
+    const email = body?.user?.email
+    return typeof email === 'string' && email ? { signedIn: true, email } : { signedIn: false }
+  } catch {
+    return { signedIn: false }
+  }
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** Asks for a magic link. The link brings the player back to the home screen with the shop open. */
+export async function requestMagicLink(email: string, fetchImpl: typeof fetch = fetch): Promise<'sent' | 'invalid' | 'error'> {
+  const clean = email.trim()
+  if (!EMAIL_PATTERN.test(clean)) return 'invalid'
+  try {
+    const res = await fetchImpl('/api/auth/sign-in/magic-link', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: clean, callbackURL: '/?boutique=1', errorCallbackURL: '/?boutique=1&connexion=erreur' }),
+    })
+    return res.ok ? 'sent' : 'error'
+  } catch {
+    return 'error'
+  }
+}
+
+export async function signOut(fetchImpl: typeof fetch = fetch): Promise<void> {
+  try {
+    await fetchImpl('/api/auth/sign-out', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+  } catch {
+    // Offline: the cookie stays; the next attempt will sign out.
+  }
+}
+
+/** Account block at the top of the shop overlay. */
+export function renderShopAccount(account: ShopAccount, notice: '' | 'sent' | 'invalid' | 'error' | 'link-error' = ''): string {
+  if (account.signedIn) {
+    return `
+      <div data-shop-account="in" class="flex items-center justify-between gap-2 text-xs text-beige-800 bg-beige-100/80 rounded-lg px-3 py-2 border border-beige-400">
+        <span class="truncate">Connecté : <strong>${escapeHtml(account.email)}</strong></span>
+        <button type="button" id="shop-sign-out" class="underline flex-shrink-0">Se déconnecter</button>
+      </div>`
+  }
+  const messages: Record<string, string> = {
+    sent: 'Lien envoyé ! Ouvrez l\u2019e-mail sur ce téléphone pour vous connecter.',
+    invalid: 'Adresse e-mail invalide.',
+    error: 'Envoi impossible pour le moment. Réessayez plus tard.',
+    'link-error': 'Ce lien de connexion n\u2019est plus valable. Demandez-en un nouveau.',
+  }
+  const message = notice ? `<p data-shop-notice="${notice}" class="text-xs mt-2 ${notice === 'sent' ? 'text-green-800' : 'text-red-800'}">${messages[notice]}</p>` : ''
+  return `
+    <form data-shop-account="out" id="shop-sign-in" class="bg-beige-100/80 rounded-lg px-3 py-2 border border-beige-400" novalidate>
+      <label for="shop-email" class="block text-xs text-beige-800 mb-1">Connectez-vous pour retrouver vos packs sur tous vos appareils (sans mot de passe) :</label>
+      <div class="flex gap-2">
+        <input id="shop-email" name="email" type="email" autocomplete="email" required placeholder="vous@exemple.fr" class="flex-1 min-w-0 rounded-lg border border-beige-400 px-2 py-1.5 text-sm" />
+        <button type="submit" class="py-1.5 px-3 rounded-lg bg-[#2E6BB0] text-white text-sm font-semibold flex-shrink-0">Recevoir un lien</button>
+      </div>
+      ${message}
+    </form>`
+}
