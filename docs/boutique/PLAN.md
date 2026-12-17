@@ -114,8 +114,8 @@ Vérifié le 17/12/2026 avec les outils Vercel (noms des variables seulement, au
 | Shopify | **Boutique « Ghost frame » (`ghost-frame.myshopify.com`) branchée le 17/12/2026** via le canal Headless « Ghost Frame Headless ». L'intégration Vercel Shopify (et sa boutique vide) est retirée. Catalogue : métachamps `ghostframe.pack_id` / `ghostframe.pair_count` (lecture Storefront), collection `ghostframe-packs`, produit « Pack test » (4,99 €, 15 paires, sans expédition). Vérifié : `/api/packs` le renvoie sur la preview de la PR #19. | `SHOPIFY_STORE_DOMAIN` (en clair), `SHOPIFY_STOREFRONT_ACCESS_TOKEN` (secret, jeton public Headless), Preview + Production |
 | Blob privé | Créé le 16/12/2026 : store `ghostframe-packs`, accès privé, région cdg1 (Paris). **17/12/2026 : pack de test envoyé** dans `packs/pack-test/` (15 paires gratuites, 31 fichiers privés) avec `scripts/upload-pack.mjs`. | `BLOB_READ_WRITE_TOKEN` (aussi en Development). Vercel le signale comme « secret lisible » (type *encrypted*, pas *sensitive*) : à passer en *sensitive*. |
 | Neon Postgres | **Connecté le 17/12/2026** (plan gratuit : 1 Go, 100 CU-heures/mois) | `DATABASE_URL` (poolée, pour les fonctions), `DATABASE_URL_UNPOOLED` (migrations), `POSTGRES_*`, `PG*`, `NEON_PROJECT_ID`. Neon a aussi ajouté des variables qu'on n'utilise pas : Neon Auth (`NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`, `VITE_NEON_AUTH_URL`), Data API, Realtime, AI Gateway, stockage S3 (`AWS_*`). |
-| E-mail (Resend) | **Connecté au projet le 17/12/2026** (plan gratuit : 3 000 e-mails/mois, 100/jour) | `RESEND_API_KEY`, `RESEND_EMAIL_DOMAIN`. Reste à confirmer que le domaine est vérifié (DNS) dans Resend avant le premier envoi. |
-| Better Auth | Pas un service : à configurer dans le code | `BETTER_AUTH_SECRET` à générer, `BETTER_AUTH_URL` en Production |
+| E-mail (Resend) | Connecté au projet le 17/12/2026 (plan gratuit : 3 000 e-mails/mois, 100/jour). **Envoi vérifié le 17/12/2026** : lien magique reçu et suivi sur la preview de la PR #21. | `RESEND_API_KEY`, `RESEND_EMAIL_DOMAIN` |
+| Better Auth | 1.7.29 dans `api/` (PR #21) : lien magique 15 min (jeton haché), sessions 90 jours, tables `user`, `session`, `account`, `verification` créées dans Neon par `scripts/migrate-auth.mjs` au build Vercel (une erreur ne bloque jamais le build). **Connexion vérifiée de bout en bout le 17/12/2026.** | `BETTER_AUTH_SECRET` (sensible, une valeur Preview, une Production) |
 
 Notes :
 - Le site est un build Vite : seules les variables `VITE_*` arrivent dans le navigateur, et seulement si le
@@ -166,7 +166,7 @@ La production ne change pas tant que la boutique est masquée.
 7. **Tests.** Vitest : client Shopify (réponse GraphQL simulée → catalogue), handler `/api/packs`
    (erreur Shopify → 502), `/api/packs/:id/pairs` (401/403). Puis contrôle dans Chromium sur la preview.
 
-Avancement (17/12/2026) : 3a, 3b et 3c sont dans la PR #19, non fusionnée. `/api/packs` renvoie le Pack test sur la preview ; `/api/packs/:id/pairs` répond 401 tant que les comptes n'existent pas. Reste : l'étape 3 bis (comptes Better Auth + lien magique Resend), puis l'étape 4 (achat). La signature réelle des URL Blob sera vérifiée de bout en bout à l'étape 4.
+Avancement (17/12/2026) : 3a, 3b et 3c sont dans la PR #19, non fusionnée. `/api/packs` renvoie le Pack test sur la preview ; `/api/packs/:id/pairs` répond 401 tant que les comptes n'existent pas. L'étape 3 bis (comptes) est dans la PR #21, empilée sur la #19, et la connexion est vérifiée. Reste l'étape 4 (achat). **Avant la mise en ligne** : séparer la base Neon des previews (branche Neon dédiée), car Preview et Production partagent aujourd'hui la même base. La signature réelle des URL Blob sera vérifiée de bout en bout à l'étape 4.
 Un environnement cloud personnel « GhostFrame » (accès réseau à `vercel.com`) sert aux envois vers le Blob.
 
 ## Risques
