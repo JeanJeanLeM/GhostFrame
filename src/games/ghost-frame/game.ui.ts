@@ -5,7 +5,7 @@ import {
   getRoleDistributionRows
 } from './game.state'
 import { getStoredGamesPlayed, recordGameSessionCompleted } from './gamesPlayedStorage'
-import { RULES_SUMMARY, smallGroupSpeechNote } from './playCopy'
+import { AI_NOTICE, RULES_SUMMARY, aiBadgeHtml, smallGroupSpeechNote } from './playCopy'
 import { ghostFrameLogoHtml } from './logo'
 import { escapeHtml } from './escapeHtml'
 import { PAIRS_THEME, fetchPairs, getImagePairsFromGamesPlayed } from './pairs'
@@ -189,6 +189,9 @@ export class GhostFrameGameUI {
             Partager le jeu
           </button>
         </div>
+        <p data-ai-notice class="mt-6 text-[11px] leading-snug text-center text-blue-950/80 bg-white/70 backdrop-blur-sm rounded-lg px-3 py-2">
+          ${AI_NOTICE}
+        </p>
       </div>
     `
 
@@ -1331,13 +1334,16 @@ export class GhostFrameGameUI {
       modal.className = 'fixed inset-0 bg-black/95 z-50 flex flex-col'
       modal.innerHTML = `
         <div class="flex-1 flex items-center justify-center p-4 min-h-0 overflow-hidden">
-          <img
-            id="role-image-preview"
-            src="${imageUrl}"
-            alt="Votre image"
-            class="max-w-[95vw] max-h-[calc(100vh-180px)] w-auto h-auto object-contain rounded-xl shadow-2xl"
-            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'; console.warn('[Card] Échec chargement image:', this.src)"
-          >
+          <div class="relative">
+            <img
+              id="role-image-preview"
+              src="${imageUrl}"
+              alt="Votre image"
+              class="max-w-[95vw] max-h-[calc(100vh-180px)] w-auto h-auto object-contain rounded-xl shadow-2xl"
+              onerror="this.parentElement.style.display='none'; this.parentElement.nextElementSibling.style.display='flex'; console.warn('[Card] Échec chargement image:', this.src)"
+            >
+            ${aiBadgeHtml()}
+          </div>
           <div class="hidden flex-col items-center justify-center p-8 text-white min-h-[200px]">
             <div class="text-6xl mb-4">🖼️</div>
             <p class="text-lg">Image non disponible</p>
@@ -1787,12 +1793,15 @@ export class GhostFrameGameUI {
               <img src="/Expert.webp" alt="Expert" class="w-8 h-8 object-contain rounded" />
               <span class="font-semibold text-beige-900">Image Experts</span>
             </div>
-            <img
-              src="${images.civil}"
-              alt="Image Experts"
-              class="w-full max-h-64 object-contain rounded-lg mx-auto bg-black/5"
-              onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'"
-            >
+            <div class="relative">
+              <img
+                src="${images.civil}"
+                alt="Image Experts"
+                class="w-full max-h-64 object-contain rounded-lg mx-auto bg-black/5"
+                onerror="this.parentElement.style.display='none'; this.parentElement.nextElementSibling.style.display='flex'"
+              >
+              ${aiBadgeHtml()}
+            </div>
             <div class="hidden flex-col items-center justify-center min-h-[160px] rounded-lg bg-beige-300/50 text-beige-600 text-sm">
               <span class="text-3xl mb-2">🖼️</span>
               <span>Image non disponible</span>
@@ -1803,12 +1812,15 @@ export class GhostFrameGameUI {
               <img src="/Novice.webp" alt="Novice" class="w-8 h-8 object-contain rounded" />
               <span class="font-semibold text-beige-900">Image Novices</span>
             </div>
-            <img
-              src="${images.impostor}"
-              alt="Image Novices"
-              class="w-full max-h-64 object-contain rounded-lg mx-auto bg-black/5"
-              onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'"
-            >
+            <div class="relative">
+              <img
+                src="${images.impostor}"
+                alt="Image Novices"
+                class="w-full max-h-64 object-contain rounded-lg mx-auto bg-black/5"
+                onerror="this.parentElement.style.display='none'; this.parentElement.nextElementSibling.style.display='flex'"
+              >
+              ${aiBadgeHtml()}
+            </div>
             <div class="hidden flex-col items-center justify-center min-h-[160px] rounded-lg bg-beige-300/50 text-beige-600 text-sm">
               <span class="text-3xl mb-2">🖼️</span>
               <span>Image non disponible</span>
