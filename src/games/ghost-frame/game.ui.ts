@@ -298,16 +298,19 @@ export class GhostFrameGameUI {
               <span class="text-lg leading-none mt-0.5">📸</span>
               <div class="text-sm text-beige-800">
                 <strong class="text-beige-900 block mb-0.5">Experts</strong>
-                Éliminent le Fantôme et l'empêchent de deviner le mot secret.
+                Éliminent les Novices et le Fantôme, sans que le Fantôme devine le mot secret.
               </div>
             </div>
             <div class="flex items-start gap-2.5 bg-beige-200/80 rounded-xl p-2.5 border border-beige-400">
               <span class="text-lg leading-none mt-0.5">🎯</span>
               <div class="text-sm text-beige-800">
                 <strong class="text-beige-900 block mb-0.5">Novices</strong>
-                Tous les Experts sont éliminés et le Fantôme aussi.
+                Tous les Experts et le Fantôme sont éliminés, ou un Novice reste seul face à un Expert.
               </div>
             </div>
+            <p class="text-xs text-beige-700 px-1" data-two-left-rule>
+              Quand il ne reste que 2 joueurs, la partie s'arrête : le Fantôme gagne s'il est encore là, sinon le Novice.
+            </p>
           </div>
         </div>
 
@@ -1004,8 +1007,9 @@ export class GhostFrameGameUI {
         content: `
           <ul class="text-beige-800 space-y-3 list-disc list-inside leading-relaxed">
             <li><strong class="text-beige-900">Victoire du Fantôme</strong> : rester en vie avec exactement 1 autre joueur, OU être éliminé et deviner correctement le mot secret (validé par les joueurs).</li>
-            <li><strong class="text-beige-900">Victoire des Experts</strong> : éliminer le Fantôme et l'empêcher de deviner le mot secret.</li>
-            <li><strong class="text-beige-900">Victoire des Novices</strong> : tous les Experts sont éliminés et le Fantôme aussi.</li>
+            <li><strong class="text-beige-900">Victoire des Experts</strong> : éliminer les Novices et le Fantôme, et empêcher le Fantôme de deviner le mot secret.</li>
+            <li><strong class="text-beige-900">Victoire des Novices</strong> : tous les Experts et le Fantôme sont éliminés, OU il ne reste qu'un Novice face à un Expert.</li>
+            <li><strong class="text-beige-900">Deux joueurs restants</strong> : la partie s'arrête, sans dernier vote. Le plus petit camp gagne : le Fantôme s'il est encore là, sinon le Novice. Un Fantôme éliminé juste avant peut encore deviner.</li>
           </ul>
         `
       }

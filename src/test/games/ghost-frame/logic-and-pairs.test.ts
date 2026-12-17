@@ -134,6 +134,81 @@ describe('victory and points', () => {
   })
 })
 
+describe('the game ends when two players are left', () => {
+  it('an Expert and a Novice left: the Novice wins at once, with the usual points', () => {
+    let state = gameWith(['civil', 'civil', 'impostor'])
+    state = eliminate(state, 0)
+    expect(state.phase).toBe('scores')
+    expect(state.winner).toEqual({ type: 'impostors', survivors: ['player-2'] })
+    // Each Novice scores the number of Experts in the game.
+    expect(state.players.map(p => p.score)).toEqual([0, 0, 2])
+  })
+
+  it('no vote is offered between the last two', () => {
+    let state = gameWith(['civil', 'civil', 'civil', 'impostor'])
+    state = proceed(eliminate(state, 0))
+    state = eliminate(state, 1)
+    expect(state.phase).toBe('scores')
+    expect(state.winner?.type).toBe('impostors')
+    expect(logic.validateMove(state, { type: 'ELIMINATE_PLAYER', data: { playerId: 'player-2' } })).toBe(false)
+  })
+
+  it('with two Novices dealt, the eliminated Novice also scores when the other wins', () => {
+    let state = gameWith(['civil', 'civil', 'civil', 'civil', 'civil', 'impostor', 'impostor', 'ghost-frame'])
+    for (const index of [5, 7]) {
+      state = eliminate(state, index)
+      if (state.gameData.guessPhase.isActive) {
+        state = logic.processMove(state, { type: 'SUBMIT_GUESS', data: { guessWord: 'un chien' } })
+      } else {
+        state = proceed(state)
+      }
+    }
+    for (const index of [0, 1, 2]) state = proceed(eliminate(state, index))
+    expect(state.phase).toBe('game')
+    state = eliminate(state, 3)
+    expect(state.phase).toBe('scores')
+    expect(state.winner).toEqual({ type: 'impostors', survivors: ['player-6'] })
+    expect(state.players[5].score).toBe(5)
+    expect(state.players[6].score).toBe(5)
+  })
+
+  it('the Fantôme voted out leaving an Expert and a Novice still guesses; a rejected guess gives the Novice the win', () => {
+    let state = gameWith(['civil', 'civil', 'civil', 'impostor', 'ghost-frame'])
+    state = proceed(eliminate(state, 0))
+    state = proceed(eliminate(state, 1))
+    state = eliminate(state, 4)
+    expect(state.gameData.guessPhase.isActive).toBe(true)
+    state = logic.processMove(state, { type: 'SUBMIT_GUESS', data: { guessWord: 'un chat' } })
+    expect(state.phase).toBe('scores')
+    expect(state.winner?.type).toBe('impostors')
+    expect(state.gameData.guessPhase.needsValidation).toBe(true)
+
+    state = logic.processMove(state, { type: 'REJECT_GUESS_COLLECTIVE' })
+    expect(state.winner?.type).toBe('impostors')
+    // Novice: 3 Experts. Fantôme: 2 players out before him.
+    expect(state.players.map(p => p.score)).toEqual([0, 0, 0, 3, 2])
+  })
+
+  it('an accepted guess still gives the Fantôme the win over the surviving Novice', () => {
+    let state = gameWith(['civil', 'civil', 'civil', 'impostor', 'ghost-frame'])
+    state = proceed(eliminate(state, 0))
+    state = proceed(eliminate(state, 1))
+    state = eliminate(state, 4)
+    state = logic.processMove(state, { type: 'SUBMIT_GUESS', data: { guessWord: 'un chat' } })
+    state = logic.processMove(state, { type: 'ACCEPT_GUESS_COLLECTIVE' })
+    expect(state.winner?.type).toBe('ghost-frame')
+    expect(state.players.map(p => p.score)).toEqual([0, 0, 0, 0, 4])
+  })
+
+  it('the Fantôme left with a Novice wins, he comes first', () => {
+    let state = gameWith(['civil', 'civil', 'civil', 'impostor', 'ghost-frame'])
+    state = proceed(eliminate(state, 0))
+    state = proceed(eliminate(state, 1))
+    state = eliminate(state, 2)
+    expect(state.winner).toEqual({ type: 'ghost-frame', survivors: ['player-4'] })
+  })
+})
+
 describe('the Fantôme guess decided at the end', () => {
   /** 5 players, the Fantôme (J5) is voted out first, guesses, then the Novice (J4) goes. */
   function decidedGame(): GhostFrameGameState {
