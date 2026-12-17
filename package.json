@@ -9,9 +9,11 @@
     "build": "tsc && tsc -p tsconfig.api.json && vite build",
     "preview": "vite preview",
     "test": "vitest",
-    "test:ui": "vitest --ui"
+    "test:ui": "vitest --ui",
+    "pack:upload": "node scripts/upload-pack.mjs"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "qrcode": "^1.5.3"
   },
   "devDependencies": {
