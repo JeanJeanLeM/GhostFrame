@@ -107,24 +107,68 @@ Chromium sur la preview.
 
 ## État du provisionnement
 
-| Service | État | Variables (Preview + Production) |
+Vérifié le 17/12/2026 avec les outils Vercel (noms des variables seulement, aucune valeur lue).
+
+| Service | État | Variables (Preview + Production sauf mention) |
 | --- | --- | --- |
 | Shopify | Connecté le 16/12/2026 (boutique de développement, intégration Marketplace sur l'équipe Charles' projects) | `SHOPIFY_STORE_DOMAIN`, `SHOPIFY_STOREFRONT_ACCESS_TOKEN`, `NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN`, `NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN`, `NEXT_PUBLIC_SHOPIFY_SHOP_ID` |
-| Blob privé | Créé le 16/12/2026 : store `ghostframe-packs`, accès privé, région cdg1 (Paris) | `BLOB_READ_WRITE_TOKEN` (aussi en Development) |
-| Neon Postgres | À connecter depuis le Marketplace | (`DATABASE_URL` attendu) |
-| E-mail (Messaging) | À connecter depuis le Marketplace | (clé d'API attendue) |
-| Better Auth | Pas un service : à configurer dans le code à l'étape 3 | `BETTER_AUTH_SECRET` à générer, `BETTER_AUTH_URL` en Production |
+| Blob privé | Créé le 16/12/2026 : store `ghostframe-packs`, accès privé, région cdg1 (Paris) | `BLOB_READ_WRITE_TOKEN` (aussi en Development). Vercel le signale comme « secret lisible » (type *encrypted*, pas *sensitive*) : à passer en *sensitive*. |
+| Neon Postgres | **Connecté le 17/12/2026** (plan gratuit : 1 Go, 100 CU-heures/mois) | `DATABASE_URL` (poolée, pour les fonctions), `DATABASE_URL_UNPOOLED` (migrations), `POSTGRES_*`, `PG*`, `NEON_PROJECT_ID`. Neon a aussi ajouté des variables qu'on n'utilise pas : Neon Auth (`NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`, `VITE_NEON_AUTH_URL`), Data API, Realtime, AI Gateway, stockage S3 (`AWS_*`). |
+| E-mail (Resend) | **Installé sur l'équipe le 17/12/2026 (plan gratuit : 3 000 e-mails/mois, 100/jour), mais aucune ressource créée ni reliée au projet** : pas encore de clé d'API dans les variables. | (`RESEND_API_KEY` attendue) |
+| Better Auth | Pas un service : à configurer dans le code | `BETTER_AUTH_SECRET` à générer, `BETTER_AUTH_URL` en Production |
 
 Notes :
-- Le site est un build Vite : seules les variables `VITE_*` arrivent dans le navigateur. Les
-  variables `NEXT_PUBLIC_*` n'y seront pas ; ce n'est pas gênant, car tous les appels Shopify
-  passent par les fonctions `api/`, qui lisent `SHOPIFY_STORE_DOMAIN` et
-  `SHOPIFY_STOREFRONT_ACCESS_TOKEN`.
-- Les variables ne ciblent pas l'environnement Development : pour tester en local, les ajouter
-  à Development ou utiliser une preview.
+- Le site est un build Vite : seules les variables `VITE_*` arrivent dans le navigateur, et seulement si le
+  code les lit. Les `NEXT_PUBLIC_*` n'y arrivent pas ; ce n'est pas gênant, car tous les appels Shopify
+  passent par les fonctions `api/`. `VITE_NEON_AUTH_URL` ne sera pas lue si on garde Better Auth dans `api/`.
+- Les variables Shopify et Neon ne ciblent pas l'environnement Development : pour tester en local, les
+  ajouter à Development ou travailler sur une preview.
+- **Resend demande un domaine qui vous appartient** (champ obligatoire à la création de la ressource) :
+  `ghostframe-mocha.vercel.app` ne convient pas. Il faut un domaine (ou un sous-domaine, par ex.
+  `mail.<domaine>`) avec ses enregistrements DNS vérifiés. Choisir la région Irlande (`eu-west-1`).
+- **Neon Auth** est une version hébergée par Neon de Better Auth. Deux voies possibles : garder Better
+  Auth dans `api/` (décision actuelle, contrôle total, envoi des liens par Resend), ou utiliser Neon Auth
+  (moins de code, mais un service de plus à comprendre). À trancher avant l'étape auth.
 - Le webhook `orders/paid` (étape 4) demande sa propre clé de signature : la créer dans
   Shopify (Paramètres → Notifications → Webhooks) et l'ajouter au projet sous
   `SHOPIFY_WEBHOOK_SECRET`.
+- Blob privé : la doc Vercel propose `get()` côté fonction et des URL présignées (`presignUrl`,
+  opération `get`) ; ce sont ces dernières qui serviront les images d'un pack possédé.
+
+## Étape 3 : plan d'implémentation (proposé, pas validé)
+
+But : le catalogue réel s'affiche dans un écran Boutique sur une preview, sans paiement.
+La production ne change pas tant que la boutique est masquée.
+
+1. **Socle `api/`.** Dossier `api/` à la racine (fonctions Node.js), `tsconfig.api.json` séparé
+   (types Node, pas `vite/client`), vérifié par `npm run build`. Dans `vercel.json`, la réécriture
+   `/(.*)` → `/index.html` devient `/((?!api/).*)` pour ne jamais masquer les fonctions.
+   *Seule modification de configuration du jeu gratuit.*
+2. **Client Shopify (`api/_lib/shopify.ts`).** Appels GraphQL Storefront avec
+   `SHOPIFY_STORE_DOMAIN` et `SHOPIFY_STOREFRONT_ACCESS_TOKEN`. Les packs sont les produits d'une
+   collection `ghostframe-packs` ; chaque produit porte un métachamp `ghostframe.pack_id`
+   (= dossier `packs/<pack_id>/` dans Blob) et `ghostframe.pair_count`. Prix et devise viennent
+   de Shopify, jamais du code.
+3. **`GET /api/packs`.** Renvoie `[{ id, title, description, price, currency, pairCount, cover }]`.
+   La couverture est l'image du produit Shopify (aperçu public, une seule image, pas une paire).
+   Cache CDN court (`s-maxage=300, stale-while-revalidate`). Champ `owned` absent tant que
+   l'auth n'existe pas : il arrive avec l'étape auth.
+4. **`GET /api/packs/:id/pairs`.** Créé dès maintenant, mais répond `401` sans session et `403` sans
+   achat : on teste le refus avant d'avoir un achat. La branche « possédé » lit
+   `packs/<id>/pairs.json` dans Blob et renvoie le manifeste avec des URL présignées d'environ 1 h.
+5. **Écran Boutique.** Bouton « Boutique » sur l'écran d'accueil, affiché seulement si
+   `VITE_SHOP_ENABLED=1` (Preview uniquement). Liste des packs (couverture, nom, nombre de paires,
+   prix en euros), bouton « Acheter » désactivé (« bientôt »). Hors ligne ou API en erreur : message
+   simple, le jeu reste jouable. On peut reprendre le visuel de la PR #10, pas son code de crédits.
+6. **Contenu de test.** Un produit « pack test » en brouillon publié sur le canal Storefront de la
+   boutique de développement, et un vrai `pairs.json` + images dans `packs/test/` (paires
+   existantes, non vendues), téléversé par un script `scripts/upload-pack.ts`.
+7. **Tests.** Vitest : client Shopify (réponse GraphQL simulée → catalogue), handler `/api/packs`
+   (erreur Shopify → 502), `/api/packs/:id/pairs` (401/403). Puis contrôle dans Chromium sur la preview.
+
+Découpage en PR : (a) socle `api/` + `/api/packs` + tests ; (b) écran Boutique derrière le drapeau ;
+(c) contenu de test + `/api/packs/:id/pairs`. L'auth (Better Auth + Resend) devient une étape 3 bis,
+car elle attend le domaine d'envoi.
 
 ## Risques
 
