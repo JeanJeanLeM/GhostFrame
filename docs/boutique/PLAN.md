@@ -114,7 +114,7 @@ Vérifié le 17/12/2026 avec les outils Vercel (noms des variables seulement, au
 | Shopify | Connecté le 16/12/2026 (boutique de développement, intégration Marketplace sur l'équipe Charles' projects) | `SHOPIFY_STORE_DOMAIN`, `SHOPIFY_STOREFRONT_ACCESS_TOKEN`, `NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN`, `NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN`, `NEXT_PUBLIC_SHOPIFY_SHOP_ID` |
 | Blob privé | Créé le 16/12/2026 : store `ghostframe-packs`, accès privé, région cdg1 (Paris) | `BLOB_READ_WRITE_TOKEN` (aussi en Development). Vercel le signale comme « secret lisible » (type *encrypted*, pas *sensitive*) : à passer en *sensitive*. |
 | Neon Postgres | **Connecté le 17/12/2026** (plan gratuit : 1 Go, 100 CU-heures/mois) | `DATABASE_URL` (poolée, pour les fonctions), `DATABASE_URL_UNPOOLED` (migrations), `POSTGRES_*`, `PG*`, `NEON_PROJECT_ID`. Neon a aussi ajouté des variables qu'on n'utilise pas : Neon Auth (`NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`, `VITE_NEON_AUTH_URL`), Data API, Realtime, AI Gateway, stockage S3 (`AWS_*`). |
-| E-mail (Resend) | **Installé sur l'équipe le 17/12/2026 (plan gratuit : 3 000 e-mails/mois, 100/jour), mais aucune ressource créée ni reliée au projet** : pas encore de clé d'API dans les variables. | (`RESEND_API_KEY` attendue) |
+| E-mail (Resend) | **Connecté au projet le 17/12/2026** (plan gratuit : 3 000 e-mails/mois, 100/jour) | `RESEND_API_KEY`, `RESEND_EMAIL_DOMAIN`. Reste à confirmer que le domaine est vérifié (DNS) dans Resend avant le premier envoi. |
 | Better Auth | Pas un service : à configurer dans le code | `BETTER_AUTH_SECRET` à générer, `BETTER_AUTH_URL` en Production |
 
 Notes :
@@ -123,9 +123,9 @@ Notes :
   passent par les fonctions `api/`. `VITE_NEON_AUTH_URL` ne sera pas lue si on garde Better Auth dans `api/`.
 - Les variables Shopify et Neon ne ciblent pas l'environnement Development : pour tester en local, les
   ajouter à Development ou travailler sur une preview.
-- **Resend demande un domaine qui vous appartient** (champ obligatoire à la création de la ressource) :
-  `ghostframe-mocha.vercel.app` ne convient pas. Il faut un domaine (ou un sous-domaine, par ex.
-  `mail.<domaine>`) avec ses enregistrements DNS vérifiés. Choisir la région Irlande (`eu-west-1`).
+- Resend envoie depuis le domaine de `RESEND_EMAIL_DOMAIN` (adresse d'expédition prévue :
+  `connexion@<domaine>`). Tant que ses enregistrements DNS ne sont pas vérifiés dans Resend, aucun
+  lien magique ne part.
 - **Neon Auth** est une version hébergée par Neon de Better Auth. Deux voies possibles : garder Better
   Auth dans `api/` (décision actuelle, contrôle total, envoi des liens par Resend), ou utiliser Neon Auth
   (moins de code, mais un service de plus à comprendre). À trancher avant l'étape auth.
@@ -168,7 +168,7 @@ La production ne change pas tant que la boutique est masquée.
 
 Découpage en PR : (a) socle `api/` + `/api/packs` + tests ; (b) écran Boutique derrière le drapeau ;
 (c) contenu de test + `/api/packs/:id/pairs`. L'auth (Better Auth + Resend) devient une étape 3 bis,
-car elle attend le domaine d'envoi.
+une fois le domaine d'envoi vérifié.
 
 ## Risques
 
