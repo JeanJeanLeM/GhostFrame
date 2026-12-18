@@ -77,26 +77,37 @@ def _kerning(font: TTFont) -> dict:
 
 # ---------------------------------------------------------------- shapes
 
-def ghost(fill=GHOST, ink=INK, stroke=9, shade=True, face=True) -> str:
-    """A ghost in a 200 x 240 box, head at the top, three waves at the bottom."""
+def ghost(fill=GHOST, ink=INK, stroke=9, shade=True, face=True, arm=True, wisps=True) -> str:
+    """A drifting ghost in a 300 x 290 box: head top right, a wavy body and a
+    tail that sweeps down to the left and curls, one arm waving."""
     body = (
-        'M 46 100 C 46 50 78 16 116 16 C 158 16 186 50 182 104 L 180 178 '
-        'C 180 200 168 214 152 206 C 142 200 134 204 128 214 '
-        'C 120 228 102 228 96 214 C 90 202 78 200 66 210 '
-        'C 50 222 28 226 8 216 C 30 204 42 188 44 164 Z'
+        'M 120 98 C 118 46 160 16 204 18 C 250 20 276 62 266 108 '
+        'C 260 140 250 162 254 190 C 258 216 246 240 224 240 '
+        'C 208 240 200 228 197 216 C 192 238 172 252 152 246 '
+        'C 136 240 132 226 131 214 C 120 238 96 262 64 264 '
+        'C 36 266 18 248 24 228 C 30 210 52 208 58 224 '
+        'C 64 238 80 234 90 218 C 104 196 112 172 116 146 C 118 130 120 114 120 98 Z'
     )
-    parts = [f'<path d="{body}" fill="{fill}" stroke="{ink}" stroke-width="{stroke}" stroke-linejoin="round"/>']
+    parts = []
+    if wisps:
+        for d in ('M 10 200 C 20 180 44 170 70 178', 'M 40 160 C 54 146 74 142 94 150'):
+            parts.append(f'<path d="{d}" fill="none" stroke="#9a9fa8" stroke-width="6" stroke-linecap="round"/>')
+    if arm:
+        parts.append(
+            f'<path d="M 128 150 C 102 146 76 134 66 112 C 60 98 74 88 86 96 C 100 106 114 122 136 128" '
+            f'fill="{fill}" stroke="{ink}" stroke-width="{stroke}" stroke-linejoin="round" stroke-linecap="round"/>'
+        )
+    parts.append(f'<path d="{body}" fill="{fill}" stroke="{ink}" stroke-width="{stroke}" stroke-linejoin="round"/>')
     if shade:
         parts.append(
-            f'<path d="M 156 36 C 172 56 176 84 175 108 L 173 180 C 172 194 164 200 156 196 '
-            f'C 164 150 166 84 156 36 Z" fill="{GHOST_SHADE}" opacity=".9"/>'
+            f'<path d="M 236 40 C 258 60 266 86 260 112 C 254 140 246 164 248 190 C 250 212 242 228 226 232 '
+            f'C 238 212 236 190 238 164 C 242 120 250 76 236 40 Z" fill="{GHOST_SHADE}"/>'
         )
     if face:
-        parts.append(f'<ellipse cx="94" cy="88" rx="11" ry="15" fill="{ink}"/>')
-        parts.append(f'<ellipse cx="142" cy="88" rx="11" ry="15" fill="{ink}"/>')
-        parts.append(f'<circle cx="98" cy="82" r="3.6" fill="#fff"/>')
-        parts.append(f'<circle cx="146" cy="82" r="3.6" fill="#fff"/>')
-        parts.append(f'<path d="M 104 118 Q 118 130 132 118" fill="none" stroke="{ink}" stroke-width="6" stroke-linecap="round"/>')
+        parts.append(f'<ellipse cx="178" cy="92" rx="11" ry="15" fill="{ink}"/>')
+        parts.append(f'<ellipse cx="224" cy="92" rx="11" ry="15" fill="{ink}"/>')
+        parts.append('<circle cx="182" cy="86" r="3.6" fill="#fff"/><circle cx="228" cy="86" r="3.6" fill="#fff"/>')
+        parts.append(f'<path d="M 190 122 Q 203 134 216 122" fill="none" stroke="{ink}" stroke-width="6" stroke-linecap="round"/>')
     return ''.join(parts)
 
 
@@ -152,21 +163,21 @@ def camera(ink=INK) -> str:
 def ghost_with_camera() -> str:
     """Ghost holding a camera at chest height, drawn in a 512 x 512 box."""
     return ''.join([
-        '<g transform="translate(40 20) scale(1.9)">', ghost(), '</g>',
+        '<g transform="translate(14 36) scale(1.55)">', ghost(arm=False), '</g>',
         # camera over the body, hands gripping its sides
-        '<g transform="translate(146 262) rotate(-6 110 75)">', camera(), '</g>',
-        f'<path d="M 138 300 C 122 312 120 350 138 362 C 154 372 172 360 172 336 C 172 312 154 290 138 300 Z" '
+        '<g transform="translate(196 236) rotate(-8 110 75)">', camera(), '</g>',
+        f'<path d="M 196 286 C 178 296 174 336 192 350 C 208 362 228 350 230 326 C 232 302 214 276 196 286 Z" '
         f'fill="{GHOST}" stroke="{INK}" stroke-width="8" stroke-linejoin="round"/>',
-        f'<path d="M 370 280 C 386 292 388 330 370 342 C 354 352 336 340 336 316 C 336 292 354 270 370 280 Z" '
+        f'<path d="M 420 254 C 438 264 442 304 424 318 C 408 330 388 318 386 294 C 384 270 402 244 420 254 Z" '
         f'fill="{GHOST}" stroke="{INK}" stroke-width="8" stroke-linejoin="round"/>',
     ])
 
 
 def ghost_on_card() -> str:
-    """The ghost peeking out of an SD card, in a 360 x 420 box."""
+    """The ghost drifting across an SD card and spilling over its edges, in a 400 x 440 box."""
     return ''.join([
-        '<g transform="translate(20 40) rotate(-7 150 180)">', sd_card(), '</g>',
-        '<g transform="translate(70 128) rotate(-7 100 120) scale(1.12)">', ghost(), '</g>',
+        '<g transform="translate(70 30) rotate(-7 150 180)">', sd_card(), '</g>',
+        '<g transform="translate(40 92) rotate(10 150 145) scale(1.28)">', ghost(), '</g>',
     ])
 
 
@@ -194,16 +205,16 @@ def wordmark(x: float, y: float) -> str:
 def main() -> None:
     out = {
         ROOT / 'public' / 'logo' / 'ghost-frame.svg': svg(
-            '0 0 860 440', '<g transform="translate(0 10)">' + ghost_on_card() + '</g>' + wordmark(372, 190), 'Ghost Frame'),
-        ROOT / 'public' / 'logo' / 'ghost-sd.svg': svg('0 0 360 440', ghost_on_card(), 'Ghost Frame'),
-        ROOT / 'public' / 'Fantome.svg': svg('0 0 512 512', ghost_with_camera(), 'Fantôme'),
+            '18 4 912 488', '<g transform="translate(0 10)">' + ghost_on_card() + '</g>' + wordmark(418, 200), 'Ghost Frame'),
+        ROOT / 'public' / 'logo' / 'ghost-sd.svg': svg('18 -4 404 484', ghost_on_card(), 'Ghost Frame'),
+        ROOT / 'public' / 'Fantome.svg': svg('-24 -2 512 512', ghost_with_camera(), 'Fantôme'),
     }
     tile = (
         '<defs><linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">'
         f'<stop offset="0" stop-color="{BEIGE_TILE}"/><stop offset="1" stop-color="{BEIGE_TILE_2}"/>'
         '</linearGradient></defs>'
     )
-    icon_body = '<g transform="translate(40 34) scale(.86)">' + ghost_with_camera() + '</g>'
+    icon_body = '<g transform="translate(57 32) scale(.86)">' + ghost_with_camera() + '</g>'
     out[ROOT / 'design' / 'source' / 'app-icon.svg'] = svg(
         '0 0 512 512', tile + '<rect width="512" height="512" fill="url(#tile)"/>' + icon_body, 'Ghost Frame')
     out[ROOT / 'public' / 'favicon.svg'] = svg(
