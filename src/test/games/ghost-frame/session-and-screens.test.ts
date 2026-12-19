@@ -234,7 +234,7 @@ describe('rules summary and small-table note', () => {
         const logo = screen.querySelector('img.gf-logo')
         expect(logo, phase).not.toBeNull()
         expect(logo?.getAttribute('alt')).toBe('Ghost Frame')
-        expect(logo?.getAttribute('src')).toBe('/logo/ghost-frame.webp')
+        expect(logo?.getAttribute('src')).toBe('/logo/ghost-frame.svg')
         expect(screen.querySelector('svg.gf-logo')).toBeNull()
       }
     } finally {

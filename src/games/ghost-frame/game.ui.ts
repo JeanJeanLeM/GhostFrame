@@ -239,7 +239,7 @@ export class GhostFrameGameUI {
               </div>
             </div>
             <div class="flex items-center gap-3 bg-beige-200/80 rounded-xl p-2.5 border border-beige-400">
-              <img src="/Fantome.webp" alt="Fantôme" class="w-14 h-14 object-contain flex-shrink-0 rounded-lg" />
+              <img src="/Fantome.svg" alt="Fantôme" class="w-14 h-14 object-contain flex-shrink-0 rounded-lg" />
               <div class="text-sm text-beige-800">
                 <strong class="text-beige-900 block mb-0.5">Fantôme</strong>
                 N'a pas d'image — carte SD vide, il doit bluffer.
@@ -981,7 +981,7 @@ export class GhostFrameGameUI {
         title: '4. Rôle Fantôme',
         content: `
           <div class="flex flex-col items-center mb-6">
-            <img src="/Fantome.webp" alt="Fantôme" class="w-56 h-56 object-contain rounded-xl border-2 border-beige-300 mb-4" />
+            <img src="/Fantome.svg" alt="Fantôme" class="w-56 h-56 object-contain rounded-xl border-2 border-beige-300 mb-4" />
             <h3 class="text-xl font-bold text-beige-900 mb-2">Fantôme</h3>
           </div>
           <p class="text-beige-800 leading-relaxed">
@@ -1732,7 +1732,7 @@ export class GhostFrameGameUI {
     return {
       display: `
         <div class="mb-4">
-          <img src="/Fantome.webp" alt="Fantôme" class="w-32 h-32 object-contain mx-auto rounded-xl border-2 border-beige-300" />
+          <img src="/Fantome.svg" alt="Fantôme" class="w-32 h-32 object-contain mx-auto rounded-xl border-2 border-beige-300" />
         </div>
       `,
       description: `
